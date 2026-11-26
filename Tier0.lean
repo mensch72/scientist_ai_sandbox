@@ -20,5 +20,8 @@ import Tier0.Deployment
 import Tier0.Bits
 import Tier0.LossBands
 import Tier0.SCM
+import Tier0.MeanField
+import Tier0.Objectives
+import Tier0.Convergence
 import Tier0.Demo
 import Tier0.Check

@@ -7,6 +7,8 @@ import Tier0.Approx
 import Tier0.Deployment
 import Tier0.Bits
 import Tier0.SCM
+import Tier0.MeanField
+import Tier0.Convergence
 
 /-!
 # Demos
@@ -132,5 +134,22 @@ about `½`, because the future noise bit is fair. -/
 
 #eval (ancestral 3 rareDefect.bias).mass
 #eval sorted (((scmTrainer rareDefect 𝔔rare Drare (1 / 4) 1).law 2).map rareβ).histogram
+
+/-! ### Three parameters instead of eight weights (`Tier0/MeanField.lean`)
+
+The product-form trainer on the rare-defect world, started without an opinion about the future
+noise (`θ₀ 2 = ½`): the law of the answer to "failure, given no defect and a flagged test" after
+three steps is symmetric about `½`.  Started at `θ₀ 2 = 3/5` it is not. -/
+
+#eval sorted (((mfRare (1 / 4) ![1 / 10, 1 / 2, 1 / 2]).law 3).map rareβL).histogram
+#eval sorted (((mfRare (1 / 4) ![1 / 10, 1 / 2, 3 / 5]).law 3).map rareβL).histogram
+
+/-! ### Convergence (`Tier0/Convergence.lean`): `q_t` and `β_t` of the deterministic Brier trainer
+
+From `wTilt` (`q = ½`, `β = 3/5`) with step size `½`, at `t = 0, 2, 4, 8`: `q_t → 2/3`,
+`β_t → ½`. -/
+
+#eval [0, 2, 4, 8].map fun t =>
+  (t, qOf (fixedPredictor₁ (1 / 2) wTilt t), βOf (fixedPredictor₁ (1 / 2) wTilt t))
 
 end Tier0.Demo

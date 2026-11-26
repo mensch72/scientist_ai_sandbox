@@ -5,6 +5,9 @@ import Tier0.Deployment
 import Tier0.Bits
 import Tier0.LossBands
 import Tier0.SCM
+import Tier0.MeanField
+import Tier0.Objectives
+import Tier0.Convergence
 
 /-!
 # Build-time checks
@@ -80,5 +83,9 @@ open Tier0 Tier0.Toy Tier0.Two Tier0.Dep Tier0.Bits in
   Tier0.Bits.flip side qBit sgdTrainerBits
   -- structural causal models with independent noise bits
   bern condFlip biasedCoin ancestral scmTrainer rareDefect rareFlip rareβ
+  -- product-form (compact) models
+  mfWeights mfReadout bitFlip flipParam mfStep mfTrainer mfRare rareβL
+  -- per-query objectives, convergence
+  brierPerQuery effectiveStep
 
 #assert_standard_axioms

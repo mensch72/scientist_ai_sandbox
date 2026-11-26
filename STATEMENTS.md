@@ -1,13 +1,67 @@
 # Statements
 
-Every deliverable theorem, with its Lean name, a plain-language reading, and the item of
+Every theorem of the pilot, with its Lean name, a plain-language reading, and the item of
 Bengio et al. (2026), arXiv:2606.29657v2, that it instantiates.
 
-Status: phase B. All statements below are proved; the project contains no `sorry`. `lake build`
-checks this (see "Verification" at the end). Lean v4.36.0, Mathlib v4.36.0.
+**Status.** All statements are proved; the project contains no `sorry`. `./scripts/check.sh`
+verifies this (see "Verification"). Lean v4.36.0, Mathlib v4.36.0.
 
-Notation: `𝔚` a world, `𝔔` a query family (the paper's 𝚀), `Q` a predictor, `σ • x` the image of an
-event under a permutation, `Q.shuffle σ` the paper's `σQ`, `C` the group of Def. 5.1.
+**Notation.** `𝔚` a world, `𝔔` a query family (the paper's 𝚀), `Q` a predictor, `σ • x` the image
+of an event under a permutation, `Q.shuffle σ` the paper's `σQ`, `𝒞` the group of Def. 5.1,
+`ν_t` the law of the predictor after `t` training steps.
+
+## Guide
+
+The document has two parts.
+
+* **Part I (§§1–7)** is the original set of deliverables. Its statements were fixed and
+  reviewed before any proof was written, and were checked mechanically to be unchanged
+  afterwards.
+* **Part II (§§8–17)** was added later, in response to follow-up requests. It was not part of
+  that review.
+
+| § | Topic | File |
+|---|---|---|
+| 1 | Generic definitions: worlds, Def. 5.1, Def. 5.2, Req. 5.4, Prop. 5.3 | `Basic`, `Invariance` |
+| 2 | Base world: `𝒞 ≅ ℤ₂⁴`, effective groups | `ToyWorld` |
+| 3 | Invariant predictors of the base world | `InvariantPredictors` |
+| 4 | Counterexamples: (a) holds, (b) fails | `Counterexample` |
+| 5 | Constructions: Brier trainer, fixed initialisation, single-sample trainer | `Trainer`, `BaseTrainer`, `SampleTrainer` |
+| 6 | Vacuity on `L₀` | `ToyWorld` |
+| 7 | Two theories: `ℤ₂⁸` and `S₄⁴`, the swap, trainers | `TwoTheories`, `TwoTrainer`, `TwoFullGroup` |
+| 8 | Sample-based training without listing the group; minibatch SGD | `SGD`, `Scalable` |
+| 9 | Sibling-counting bound | `SiblingBound` |
+| 10 | Approximate invariance | `Close`, `Approx` |
+| 11 | Deployment in miniature | `Deployment` |
+| 12 | `m` future bits: the bound `2⁻ᵐ` | `Bits` |
+| 13 | Thm. 5.26 and its premise against Req. 5.4 | `LossBands` |
+| 14 | Structural causal models with independent noise bits | `SCM` |
+| 15 | A class of compact models | `MeanField` |
+| 16 | Invariance of objectives under the partial action | `Objectives` |
+| 17 | Convergence | `Convergence` |
+
+**Which trainer satisfies what.** "Req. 5.4" is with the model variables past, as in the paper;
+"Req. 5.4⁺" with them future. (b) is always the joint partial-action form.
+
+| Trainer | World | Parameters | Sees | Result |
+|---|---|---|---|---|
+| `trainer₁` (Brier, random symmetric init) | base | weight per world | exact posterior | Req. 5.4 and 5.4⁺ |
+| `fixedTrainer₁` (Brier, fixed symmetric init) | base | weight per world | exact posterior | Req. 5.4; each `Q_t` invariant |
+| `sampleTrainer₁`, `sgdTrainer₁` | base | weight per world | prior samples | Req. 5.4 |
+| `mechTrainer` | base | 2 | ancestral samples | Req. 5.4 if started at `β = ½`; violated at `β₀ = 3/5` |
+| `tiltedInitTrainer`, `tiltedStepTrainer` | base | weight per world | exact posterior | (b) violated |
+| `trainer₂` (symmetrised over 512 elements) | two theories | weight per world | exact posterior | Req. 5.4; (b) for `G₂` |
+| `trainer₂C` (symmetrised over `S₄⁴`) | two theories | weight per world | exact posterior | Req. 5.4⁺ |
+| `sgdTrainer₂` | two theories | weight per world | prior samples | Req. 5.4⁺, no group list |
+| `biasedTrainer` | two theories | weight per world | exact posterior | Req. 5.4, not 5.4⁺ |
+| `sgdTrainerR` | two theories, unequal weights | weight per world | prior samples | approximately invariant under the swap |
+| `sgdTrainer₃` | deployment | weight per world | prior samples | Req. 5.4 (b); P(dangerous) ≤ ½ |
+| `selectionTrainer` | deployment | weight per world | realised outcomes | (b) violated; P(dangerous) = ¾ |
+| `sgdTrainerBits m` | `m` bits | weight per world | prior samples | P(all lean to 1) ≤ 2⁻ᵐ |
+| `scmTrainer M` | any noise-bit SCM | weight per world | ancestral samples | Req. 5.4 |
+| `mfTrainer M` | any noise-bit SCM | one per noise bit | ancestral samples | (b) for shufflings acting on the queries like unconditional flips of fair bits |
+
+# Part I — the original deliverables
 
 ## 1. Generic definitions
 
@@ -233,6 +287,8 @@ over the endogenous variables and the model variable, none about the noise.
 `Tier0/DemoFullGroup.lean`, outside the default build (about two minutes); the law of
 `Q₀(W=T₁ ∣ p=1)` it prints is symmetric about `½`.
 
+# Part II — additions
+
 ## 8. Constructions that do not rely on enumeration
 
 Files `Tier0/SGD.lean` (generic) and `Tier0/Scalable.lean` (instances). These were added after
@@ -414,6 +470,55 @@ statements hold for every `n`, every bias vector and every choice of mechanisms.
 | `rareFlip_mem` | The flip of the future noise where there is no defect is a consequence shuffling there, by the general theorem. |
 | `rareDefect_req54` | Req. 5.4 holds for minibatch SGD on that world. |
 
+## 15. A class of compact models
+
+File `Tier0/MeanField.lean`. The product-form model on a noise-bit SCM has one parameter per
+noise bit (`θ k` is the predicted probability that bit `k` is `1`) instead of one weight per
+world.
+
+| Lean name | Reading |
+|---|---|
+| `MFParam n`, `mfWeights`, `mfReadout` (defs) | Parameters; the product weights they stand for; the predictor. |
+| `bitFlip S`, `flipParam S` (defs) | The unconditional flip of the bits in `S`; its action on parameters, `θ k ↦ 1 − θ k` for `k ∈ S`. |
+| `mfWeights_flipParam` | **Unconditional flips are realised on parameters.** |
+| `condFlip_not_realised` | **A conditional flip is not:** for parameters `(½, ¼)`, the weights after "flip bit 1 when bit 0 is set" are not the weights of any parameter vector. |
+| `mfStep`, `mfTrainer` (defs), `mfStep_flip` | The sample step (each `θ k` moves towards the observed bit) and the trainer; the step is jointly equivariant under unconditional flips. |
+| `mfTrainer_jointQueryLawInvariant` | **Req. 5.4 (b) for the product model**, for every shuffling that acts on the queries like an unconditional flip of fair bits preserving the dataset, when the initial law is invariant under the corresponding parameter flip. |
+| `rareFlip_smul_eq`, `rareFlip_query_eq` | On the language `⟨θ, p, f⟩` of the rare-defect world, the conditional flip "flip `η` where there is no defect" acts like the unconditional flip of `η`. |
+| `mfRare_jointQueryLawInvariant` | **Three parameters:** started with `θ₀ 2 = ½`, the product-model trainer on the rare-defect world is invariant under that conditional flip, although the flip is not realised on its parameters. |
+
+So a compact model covers a shuffling when the query language cannot tell it from one the model
+realises.
+
+## 16. Invariance of objectives under the partial action
+
+File `Tier0/Objectives.lean`. Def. 5.2 for objectives, `J(σQ) = J(Q)`, needs `σQ` to be a
+predictor. For objectives that are weighted sums of per-query losses (the form of Req. 5.17)
+there is a version without that need.
+
+| Lean name | Reading | Paper |
+|---|---|---|
+| `PerQueryObjective`, `PerQueryObjective.eval` (defs) | A weight and a loss function for every query; `J(Q) = ∑_q weight q · loss q (Q q)`. | Req. 5.17 |
+| `PerQueryObjective.Invariant G` | For every `σ ∈ G` and query `q` whose image `σq` is a query: `σq` has the same weight and the same loss function as `q`. | partial-action form of Def. 5.2, bullet 2 |
+| `PerQueryObjective.Invariant.objectiveInvariant` | It implies Def. 5.2 for objectives. | — |
+| `brierPerQuery`, `brierPerQuery_eval`, `brierPerQuery_invariant` | The Brier distance to the posterior is such an objective and is invariant under the partial action of the whole group `𝒞`, on every query family. | Prop. 5.3 |
+| `rewardObjective lam` (def) | The Brier objective on the base world plus a reward `lam` for the answer to "failure, given no defect and a flagged test". | a signal excluded by Req. 3.36 |
+| `rewardObjective_not_invariant`, `rewardObjective_not_objectiveInvariant` | For `lam ≠ 0` it violates the partial-action form and Def. 5.2 itself. | Claim 5.5 |
+
+## 17. Convergence
+
+File `Tier0/Convergence.lean`.
+
+| Lean name | Reading |
+|---|---|
+| `brierIter_sub` | Deterministic Brier trainer: after `t` steps every weight differs from the posterior weight by `(1 − κ)^t` times the initial difference. |
+| `brierIter_converges` | For `0 < κ < 2` the weights converge to the posterior. |
+| `effectiveStep` (def), `sgdTrainer_mean` | Minibatch SGD from prior samples: the *mean* of every weight after `t` steps differs from the posterior weight by `(1 − κ')^t` times the initial difference, `κ' = κ · (1 − (1 − P₀(D))^m)`. |
+| `sgdTrainer_mean_converges` | For `0 < κ' < 2` the mean weights converge to the posterior. |
+
+For the stochastic trainer this is convergence in expectation. No concentration result is
+proved; with a constant step size the weights keep fluctuating.
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -440,23 +545,30 @@ m future bits §12, P(leans towards 1 on every bit) after one SGD step:
   [(1, 1/2), (2, 1/4), (3, 1/8)]                                      equal to the bound 2^-m
 rare-defect model §14 (P(θ) = 1/10, non-uniform prior), law of Q_2(f | θ=0, p=1):
   nine values from 3/20 to 17/20, symmetric under β ↦ 1 − β
+product model §15 (three parameters), same query, t = 3:
+  started at θ₀ 2 = 1/2: 15 values from 27/128 to 101/128, symmetric
+  started at θ₀ 2 = 3/5: 15 values from 81/320 to 133/160, not symmetric
+convergence §17, deterministic Brier trainer from q = 1/2, β = 3/5, step 1/2, (t, q_t, β_t):
+  [(0, 1/2, 3/5), (2, 5/8, 8/15), (4, 21/32, 28/55), (8, 341/512, 428/855)]   q_t → 2/3, β_t → 1/2
 ```
 
 ## Verification
 
-* `lake build` builds the library, runs the demos and runs `Tier0/Check.lean`:
-  * `#assert_computable` — every construction (trainers, steps, initial distributions,
-    predictors, samplers, the lists `H₂` and `HC₂`; 56 definitions) is not `noncomputable` and has
-    compiled code;
-  * `#assert_standard_axioms` — every declaration of the project (1358) depends only on
-    `propext`, `Classical.choice`, `Quot.sound` (so nothing depends on `sorryAx`).
-* `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
-  `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
-* The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–14 were added afterwards
-  and were not part of that sign-off.
+* `./scripts/check.sh` greps the sources for `sorry`, `admit`, `native_decide`, `#eval!` and
+  declared axioms, checks that the construction files contain no `noncomputable`, and runs
+  `lake build`.
+* `lake build` builds the library, runs the demos, and runs `Tier0/Check.lean`:
+  * `#assert_computable` — 90 named constructions (trainers, steps, initial distributions,
+    predictors, samplers, group lists) are not `noncomputable` and have compiled code;
+  * `#assert_standard_axioms` — all 2016 declarations of the project depend only on `propext`,
+    `Classical.choice`, `Quot.sound`, so nothing depends on `sorryAx`.
+* The statements of Part I were fixed before the proofs; after the proofs each file was
+  compared mechanically with the signed-off version, and no statement had changed.
+* The check script was run on a fresh clone of the repository (committed files only).
+  `.github/workflows/ci.yml` runs the same script; it has not been executed on GitHub, because
+  the repository has no remote.
 
-## Where the statements differ from the original task text
+## Where Part I differs from the original task text
 
 1. **Effective group on `L₁`.** "Generated by `σ₀`" holds in the context `p = 1`. On `L₁` itself the
    effective group has four elements. Likewise vacuity on `L₀` holds in the context `p = 1` only.

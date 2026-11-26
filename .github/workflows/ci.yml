@@ -1,0 +1,18 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Installs the toolchain pinned in `lean-toolchain`, fetches the Mathlib build cache,
+      # and runs `lake build`.
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+      - name: Source checks, build, demos, axiom and computability checks
+        run: ./scripts/check.sh

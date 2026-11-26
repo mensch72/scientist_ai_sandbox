@@ -1,0 +1,15 @@
+name = "tier0"
+version = "0.1.0"
+defaultTargets = ["Tier0"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "Tier0"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"

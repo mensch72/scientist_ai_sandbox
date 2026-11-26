@@ -392,6 +392,28 @@ So on the deployment world Req. 5.23 and Req. 5.4 (b) are independent in both di
 | minibatch SGD | holds | fails for every `C_bad` | `≤ ½` by the counting bound |
 | selection by outcome | fails | holds with `C_bad = 1` | `¾`, which is its `R_shell` |
 
+## 14. Structural causal models with independent noise bits
+
+File `Tier0/SCM.lean`. Added after the sign-off of §§1–7. A class of worlds instead of single
+examples: `n` independent noise bits with arbitrary biases, endogenous variables as arbitrary
+Boolean functions of the noise, a set of past variables. Sample space `Fin n → Bool`. All
+statements hold for every `n`, every bias vector and every choice of mechanisms.
+
+| Lean name | Reading |
+|---|---|
+| `bern`, `productPrior` (defs) | The weight of a bit value under a bias; the product prior on `Fin n → Bool`. |
+| `NoiseSCM n V`, `NoiseSCM.toWorld`, `NoiseSCM.Ignores` (defs) | The model (biases, mechanisms composed into `val`, past variables); its world; "variable `v` does not depend on noise bit `j`". |
+| `condFlip j g` (def) | Flip noise bit `j` exactly when `g` holds, where `g` may depend on all other bits. |
+| `productPrior_update` | Changing a fair bit does not change the product prior. |
+| `condFlip_mem_shufflings` | **The one-time pad, in general.** If bit `j` is fair and no past variable depends on it, `condFlip j g` is a consequence shuffling, for every `g`. |
+| `biasedCoin`, `ancestral` (defs) | A coin with a given bias; the ancestral sampler, drawing the bits one after another. |
+| `ancestral_prob` | **The ancestral sampler samples the product prior**, for every `n`. |
+| `ancestral_map_eqv` | Its law is invariant under every prior-preserving permutation. |
+| `scmTrainer` (def), `scmTrainer_jointQueryLawInvariant`, `scmTrainer_req54` | **Minibatch SGD from ancestral samples satisfies Req. 5.4 on every such model**, for the whole group `𝒞`, every past-determined dataset and every query family. |
+| `rareDefect`, `rareDefect_not_uniform` | Instance: the base world with `P(θ) = 1/10`; its prior is not uniform. |
+| `rareFlip_mem` | The flip of the future noise where there is no defect is a consequence shuffling there, by the general theorem. |
+| `rareDefect_req54` | Req. 5.4 holds for minibatch SGD on that world. |
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -416,6 +438,8 @@ deployment §11, what the Scaffold releases:
   selection by outcome        [(lo, 1/4), (hi, 3/4)]                  dangerous with probability 3/4
 m future bits §12, P(leans towards 1 on every bit) after one SGD step:
   [(1, 1/2), (2, 1/4), (3, 1/8)]                                      equal to the bound 2^-m
+rare-defect model §14 (P(θ) = 1/10, non-uniform prior), law of Q_2(f | θ=0, p=1):
+  nine values from 3/20 to 17/20, symmetric under β ↦ 1 − β
 ```
 
 ## Verification
@@ -429,7 +453,7 @@ m future bits §12, P(leans towards 1 on every bit) after one SGD step:
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–13 were added afterwards
+  mechanically with the signed-off version: no statement changed. §§8–14 were added afterwards
   and were not part of that sign-off.
 
 ## Where the statements differ from the original task text

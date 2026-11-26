@@ -6,6 +6,7 @@ import Tier0.Scalable
 import Tier0.Approx
 import Tier0.Deployment
 import Tier0.Bits
+import Tier0.SCM
 
 /-!
 # Demos
@@ -122,5 +123,14 @@ here it is attained. -/
 open Tier0.Bits in
 #eval [1, 2, 3].map fun m =>
   (m, ((sgdTrainerBits m (1 / 4) 1).law 1).probOf fun Q => ∀ i : Fin m, 1 / 2 < Q (qBit m i true))
+
+/-! ### A structural causal model with a rare defect (`Tier0/SCM.lean`)
+
+`P(θ) = 1/10`, so the prior is not uniform.  The ancestral sampler has total weight `1`, and the
+law of the trained answer to "failure, given no defect and a flagged test" is still symmetric
+about `½`, because the future noise bit is fair. -/
+
+#eval (ancestral 3 rareDefect.bias).mass
+#eval sorted (((scmTrainer rareDefect 𝔔rare Drare (1 / 4) 1).law 2).map rareβ).histogram
 
 end Tier0.Demo

@@ -4,6 +4,7 @@ import Tier0.Approx
 import Tier0.Deployment
 import Tier0.Bits
 import Tier0.LossBands
+import Tier0.SCM
 
 /-!
 # Build-time checks
@@ -77,5 +78,7 @@ open Tier0 Tier0.Toy Tier0.Two Tier0.Dep Tier0.Bits in
   mirror deploy failProb residualRisk sgdTrainer₃ wHi wLo noise selectInit selectionTrainer
   -- m future bits
   Tier0.Bits.flip side qBit sgdTrainerBits
+  -- structural causal models with independent noise bits
+  bern condFlip biasedCoin ancestral scmTrainer rareDefect rareFlip rareβ
 
 #assert_standard_axioms

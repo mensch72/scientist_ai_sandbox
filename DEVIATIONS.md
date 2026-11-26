@@ -148,6 +148,31 @@ of the paper). Third, the group here is the full symmetric group on twelve
 worlds, since nothing is past and the prior is uniform; almost none of its elements act on
 the language, and the one that matters had to be found by hand.
 
+**P12. Req. 5.23 and Req. 5.4 are logically independent here, and Thm. 5.26 measures something
+other than the counting bound.** `Tier0/LossBands.lean` states Def. 5.21–5.22, Req. 5.23 and
+Thm. 5.26 in the finite setting and proves the theorem. On the deployment world:
+
+* The outcome-selecting trainer violates Req. 5.4 (b) and is dangerous with probability `¾`. It
+  satisfies Req. 5.23 with `C_bad = 1`, because all its selection happens in what the framework
+  counts as initialisation. Thm. 5.26 then yields `ν_t(𝒜) ≤ R_shell`, and `R_shell ≥ ¾`. The
+  theorem is true and uninformative: a consequence-dependent choice of the initial law is
+  invisible to `C_bad` and reappears in `R_shell`.
+* Minibatch SGD satisfies Req. 5.4 (b) and the counting bound `½`. It violates Req. 5.23 for
+  every `C_bad`, through the absolute-continuity clause: it starts from a single predictor and
+  after one step is somewhere else.
+
+Two cautions about what this shows. The failure of absolute continuity is partly an artefact of
+finite-support laws: the paper has in mind an initial law with a density on `(0,1)^𝚀`, where a
+smooth update keeps absolute continuity. But the artefact points at a real condition: Req. 5.23
+needs the trained law to stay inside the support of the initial law *on predictor space*, which
+is a strong requirement for an initialisation concentrated on a low-dimensional model class.
+And the comparison is on one twelve-world example; it shows the two requirements can come apart,
+not how they relate in general. What can be said in general is what each bound controls:
+Thm. 5.26 limits *enrichment relative to the initialisation* and therefore needs a separate
+argument that `R_shell` is small; the counting bound limits the probability outright from
+invariance and the number of siblings, and needs neither `C_bad` nor `R_shell`, but is void
+without siblings.
+
 ## S. What restricts scaling, and what was changed
 
 The constructions of the first version proved Req. 5.4 with devices that work only for toy

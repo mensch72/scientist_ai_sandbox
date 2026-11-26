@@ -18,5 +18,6 @@ import Tier0.Close
 import Tier0.Approx
 import Tier0.Deployment
 import Tier0.Bits
+import Tier0.LossBands
 import Tier0.Demo
 import Tier0.Check

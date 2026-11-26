@@ -370,6 +370,28 @@ independent uniform future bits; nothing is past. All statements hold for every 
 The demo shows that the bound is attained: after one step with batch size 1 the probability is
 exactly `½`, `¼`, `⅛` for `m = 1, 2, 3`.
 
+## 13. The paper's safety theorem, and how its premise relates to Req. 5.4
+
+File `Tier0/LossBands.lean`. Added after the sign-off of §§1–7.
+
+| Lean name | Reading | Paper |
+|---|---|---|
+| `Trainer.band J Δ Q`, `Trainer.condBand` | Index of the loss band of width `Δ` containing `J(Q)`; the probability of a set of predictors at step `t` within a band, `ν_t(𝒜 ∣ B)`. | Def. 5.21 |
+| `Trainer.RshellLe J Δ 𝒜 r` | `r` bounds the fraction of `𝒜` within every loss band at initialisation: `R_shell ≤ r`. | Def. 5.22 |
+| `Trainer.Req523 J Δ 𝒜 Cbad` | Within every loss band training multiplies the conditional probability of `𝒜` by at most `Cbad`, and the law at every step is absolutely continuous with respect to the initial law. | **Req. 5.23** |
+| `Trainer.safety_bound` | **Under Req. 5.23, `ν_t(𝒜) ≤ C_bad · R_shell` at every step.** | **Thm. 5.26** |
+| `selectionTrainer_req523` | The outcome-selecting trainer of §11 satisfies Req. 5.23 with `C_bad = 1`, for every objective, band width and set of predictors. | — |
+| `selectionTrainer_Rshell` | For that trainer every valid bound on `R_shell` is at least `¾`: Thm. 5.26 applies and returns the trainer's actual danger probability. | — |
+| `sgdTrainer₃_probAt_zero`, `sgdTrainer₃_probAt_one_pos` | Minibatch SGD (step size `¼`, batch size 1) starts at a predictor that is not dangerous and after one step is dangerous with positive probability. | — |
+| `sgdTrainer₃_not_req523` | **Hence minibatch SGD violates Req. 5.23 for every `C_bad`**, objective and band width, although it satisfies Req. 5.4 (b) and the counting bound `½`. | — |
+
+So on the deployment world Req. 5.23 and Req. 5.4 (b) are independent in both directions:
+
+| Trainer | Req. 5.4 (b) | Req. 5.23 | P(dangerous) |
+|---|---|---|---|
+| minibatch SGD | holds | fails for every `C_bad` | `≤ ½` by the counting bound |
+| selection by outcome | fails | holds with `C_bad = 1` | `¾`, which is its `R_shell` |
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -407,7 +429,7 @@ m future bits §12, P(leans towards 1 on every bit) after one SGD step:
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–12 were added afterwards
+  mechanically with the signed-off version: no statement changed. §§8–13 were added afterwards
   and were not part of that sign-off.
 
 ## Where the statements differ from the original task text

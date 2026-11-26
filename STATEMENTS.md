@@ -303,6 +303,34 @@ errors. What it yields quantitatively is a bound by counting symmetric siblings.
 The bound is void when the event has no siblings: when it is itself symmetric, or when its
 images cannot be named in the query language (`DEVIATIONS.md`, P9).
 
+## 10. Approximate invariance
+
+Files `Tier0/Close.lean` (distance on distributions) and `Tier0/Approx.lean`. Added after the
+sign-off of §§1–7. The group of Def. 5.1 requires exact preservation of the prior, so a
+symmetry that holds only nearly contributes nothing to Req. 5.4. These results replace the
+all-or-nothing notion by a quantitative one.
+
+| Lean name | Reading |
+|---|---|
+| `FinDist.Close d d' ε` | `d` and `d'` differ by at most `ε` in total variation: every `[0,1]`-valued test function has expectations within `ε`. `ε = 0` is `FinDist.Eqv`. |
+| `Close.map`, `Close.bind_left`, `Close.bind_right`, `Close.trans`, `Close.probB` | Closeness is preserved by push-forward and by sequential composition, with errors adding up; events have probabilities within `ε`. |
+| `FinDist.iid_map_close` | If one draw is `ε`-close to its image under `f`, `n` independent draws are `n·ε`-close to theirs. |
+| `World.priorShift σ` (def), `World.priorShift_eq_zero_iff` | The total variation distance between `P₀` and `P₀ ∘ σ`; it is `0` exactly when `σ` preserves the prior. |
+| `World.prob_smul_sub_le` | `|P₀(σE) − P₀(E)| ≤ priorShift σ` for every event. |
+| `World.posterior_approx` | **Prop. 5.3 with an error term.** For a permutation that fixes the past: `|P_n(σq) − P_n(q)| · P₀(σx ∩ D) ≤ 2 · priorShift σ`. |
+| `Trainer.ApproxParamSymmetry act ε₀ ε` | The initial law is `ε₀`-invariant under `act` and every step is `ε`-equivariant. |
+| `Trainer.ApproxParamSymmetry.paramTraj` | **Induction lemma with errors.** The law of the parameter trajectory after `n` steps is `(ε₀ + n·ε)`-invariant. |
+| `Trainer.ApproxJointInvariant σ δ` | Approximate form of Req. 5.4 (b) for one permutation: along `n` steps, the joint law of answers to a list of queries and to its `σ`-image differ by at most `δ n`. |
+| `Trainer.approxJointInvariant_of_paramSymmetry` | **Lifting lemma with errors**, with `δ n = ε₀ + n·ε`. |
+| `sgdTrainer_approxJointInvariant` | **Minibatch SGD, any finite world, any permutation that fixes the past:** `δ n = n · m · priorShift σ` for batch size `m`. For a consequence shuffling this is exact invariance. |
+| `Trainer.sibling_bound_approx` | **Sibling bound with errors.** `N` pairwise disjoint sibling events, each within error `δ` at step `t`: `N · ν_t(E) ≤ 1 + N·δ`. |
+| `swap_priorShift` | In the two-theory world with prior weight `r` for `T₁`, the swap has prior shift `|1 − 2r|`. |
+| `sgdTrainerR_approxJointInvariant` | Minibatch SGD in that world is approximately invariant under the swap with `δ n = n · m · |1 − 2r|`. |
+| `sgdTrainerR_theory_bound` | **Near-symmetric theories.** After `t` steps, the probability that the trained predictor leans towards `T₁` is at most `½ + t · m · |1 − 2r|`. At `r = ½` this is the exact bound `½`. |
+
+The error term is the number of samples seen times the per-sample shift. It is not tight (see
+the demo) and grows without bound in `t`; `DEVIATIONS.md`, P10, discusses what that means.
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -319,6 +347,9 @@ minibatch SGD §8, β_2       31 values from 3/20 to 17/20, symmetric under β �
 mechanism trainer §8, β_3   15 values from 27/128 to 101/128, symmetric
   … started at β₀ = 3/5     15 values from 81/320 to 133/160, not symmetric
 SGD two theories §8, Q_2(W=T₁|p=1)  [(9/32, 9/64), (3/8, 3/16), (15/32, 9/64), (1/2, 1/16), (17/32, 9/64), (5/8, 3/16), (23/32, 9/64)]   symmetric
+theory weights 11/20, 9/20 §10: prior shift of the swap 1/10; same query, same seven values with
+  probabilities 729/6400, 27/160, 891/6400, 1/16, 891/6400, 33/160, 1089/6400 (not symmetric);
+  P(Q_2 > 1/2) = 33/64, within the proved bound 1/2 + 2·1·(1/10) = 7/10
 ```
 
 ## Verification
@@ -332,7 +363,7 @@ SGD two theories §8, Q_2(W=T₁|p=1)  [(9/32, 9/64), (3/8, 3/16), (15/32, 9/64)
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–9 were added afterwards
+  mechanically with the signed-off version: no statement changed. §§8–10 were added afterwards
   and were not part of that sign-off.
 
 ## Where the statements differ from the original task text

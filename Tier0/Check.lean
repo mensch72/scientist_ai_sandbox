@@ -1,5 +1,6 @@
 import Tier0.Demo
 import Tier0.SiblingBound
+import Tier0.Approx
 
 /-!
 # Build-time checks
@@ -67,5 +68,7 @@ open Tier0 Tier0.Toy Tier0.Two in
   FinDist.iid Trainer.ofSampler batchStep empirical Weights.uniformOn sgdTrainer
   sgdTrainer₁ sgdTrainer₂ coin ancestral₁ Mech.toWeights Mech.readout Mech.flip mechStep
   mechTrainer
+  -- approximate invariance
+  World.priorShift sgdTrainerR
 
 #assert_standard_axioms

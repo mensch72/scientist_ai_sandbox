@@ -3,6 +3,7 @@ import Tier0.SampleTrainer
 import Tier0.TwoTrainer
 import Tier0.TwoFullGroup
 import Tier0.Scalable
+import Tier0.Approx
 
 /-!
 # Demos
@@ -86,5 +87,18 @@ def sorted (l : List (ℚ × ℚ)) : List (ℚ × ℚ) := l.mergeSort fun a b =>
 -- Minibatch SGD on the two-theory world (batch size 1, two steps): law of `Q_2(W = T₁ | p = 1)`,
 -- symmetric about `½` although the group `C₂` was never listed.
 #eval sorted (theoryLaw (sgdTrainer₂ 𝔔₂ (1 / 4) 1) 2).histogram
+
+/-! ### Approximate invariance (`Tier0/Approx.lean`): theories with prior weights `11/20`, `9/20`
+
+The swap is no longer a consequence shuffling; its prior shift is `|1 − 2r| = 1/10`.  The law of
+`Q_2(W = T₁ | p = 1)` is no longer symmetric, but `P(Q_2 > ½)` stays within the proved bound
+`½ + t · m · |1 − 2r| = 7/10`. -/
+
+/-- `11/20` is an admissible prior weight for `T₁`. -/
+theorem hr : (0 : ℚ) ≤ 11 / 20 ∧ (11 / 20 : ℚ) ≤ 1 := ⟨by norm_num, by norm_num⟩
+
+#eval (twoWorld (11 / 20) hr).priorShift swap
+#eval sorted (theoryLaw (sgdTrainerR (11 / 20) hr 𝔔₂ (1 / 4) 1) 2).histogram
+#eval (theoryLaw (sgdTrainerR (11 / 20) hr 𝔔₂ (1 / 4) 1) 2).probOf fun v => 1 / 2 < v
 
 end Tier0.Demo

@@ -107,10 +107,26 @@ give `N = 4` (`sgdTrainer₂_joint_bound`). If a harm requires `m` coordinated d
 each have an independent mirror image, `N = 2^m`; this is the paper's sparsity intuition
 obtained without the enrichment assumption, but only for harms whose siblings exist and are
 nameable. Three limits remain. A harm that is itself symmetric has `N = 1`. A symmetry that
-holds only approximately gives nothing, because the group requires exact preservation of the
-prior (P7). And the paper's notion of a dangerous Predictor is defined through interventions
+holds only approximately gives nothing in the exact theory; `Trainer.sibling_bound_approx`
+gives `1/N + δ` when the siblings are only `δ`-close (P10). And the paper's notion of a dangerous Predictor is defined through interventions
 on deployed outputs, which this pilot does not model (F5), so the bound here is about events
 defined by answers, not about the paper's set `𝒜_{H, A_safe}`.
+
+**P10. Exact symmetry is brittle; a quantitative version exists but is loose over long
+training.** Because Def. 5.1 demands `P₀ ∘ σ = P₀` exactly, the theory swap leaves the group as
+soon as the two prior weights differ, and Req. 5.4 then says nothing about it. `Tier0/Approx.lean`
+gives a graded replacement: the prior shift of a permutation (its total variation distance from
+preserving the prior), Prop. 5.3 with an error of `2 · shift / P₀(σx ∩ D)`
+(`World.posterior_approx`), and approximate invariance of minibatch SGD with error
+`n · m · shift` after `n` steps of batch size `m` (`sgdTrainer_approxJointInvariant`). Two
+things should be noted about the second bound. It is the generic "number of samples times
+per-sample shift" estimate and is not tight: in the demo with theory weights 11/20 and 9/20 it
+allows 7/10 where the true value is 33/64. And it grows without bound in `n`, so for long
+training it is vacuous. That is partly unavoidable in total variation, since a trainer that
+sees enough data does learn a true asymmetry of the prior, as the posterior does. What one
+would want instead is a bound that is uniform in training time on how far the trained
+*answers* to `q` and `σq` can differ, of the order of the posterior's own asymmetry
+`2 · shift / P₀(σx ∩ D)`. That is not proved here; it needs a metric on answers, not on laws.
 
 ## S. What restricts scaling, and what was changed
 

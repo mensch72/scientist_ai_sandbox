@@ -105,9 +105,10 @@ carry the event to disjoint siblings") and does not analyse. It is proved here
 (`Trainer.sibling_bound`, `Trainer.orbit_bound`): with `N` pairwise disjoint sibling events,
 `ν_t(E) ≤ 1/N`. In the base world `N = 2`; in the two-theory world two independent symmetries
 give `N = 4` (`sgdTrainer₂_joint_bound`). If a harm requires `m` coordinated deviations that
-each have an independent mirror image, `N = 2^m`; this is the paper's sparsity intuition
-obtained without the enrichment assumption, but only for harms whose siblings exist and are
-nameable. Three limits remain. A harm that is itself symmetric has `N = 1`. A symmetry that
+each have an independent mirror image, `N = 2^m`: this is proved for every `m` in a world with
+`m` independent future bits (`Bits.bits_bound`, `Bits.sgdTrainerBits_bound`), and the demo
+shows the bound `2⁻ᵐ` is attained. It is the paper's sparsity intuition obtained without the
+enrichment assumption, but only for harms whose siblings exist and are nameable. Three limits remain. A harm that is itself symmetric has `N = 1`. A symmetry that
 holds only approximately gives nothing in the exact theory; `Trainer.sibling_bound_approx`
 gives `1/N + δ` when the siblings are only `δ`-close (P10). And the paper's notion of a dangerous Predictor is defined through interventions
 on deployed outputs. `Tier0/Deployment.lean` models that in the smallest possible case (F5b)

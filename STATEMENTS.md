@@ -353,6 +353,23 @@ root variable. Queries: `qHi = (f ∣ do hi)`, `qLo`, `qNo`.
 | `selectionTrainer_dangerous` | It produces a dangerous predictor with probability `¾`. | — |
 | `selectionTrainer_not_invariant` | **Hence it violates Req. 5.4 (b).** | Claim 5.5 |
 
+## 12. A world with `m` future bits: the bound `2⁻ᵐ`
+
+File `Tier0/Bits.lean`. Added after the sign-off of §§1–7. `Ω = Fin (2^m)`, read as `m`
+independent uniform future bits; nothing is past. All statements hold for every `m`.
+
+| Lean name | Reading |
+|---|---|
+| `bitsWorld m`, `flip m s`, `mem_shufflings` | The world; for a mask `s`, the map that flips the bits selected by `s`; every permutation is a consequence shuffling here. |
+| `flip_smul_side`, `flip_smul_qBit` | A flip maps the statement "bit `i` is `b`" to "bit `i` is `b` xor the mask bit". |
+| `exists_testBit_ne` | Two different masks differ in one of the `m` bits. |
+| `bit_add` | For a coherent predictor the answers to "bit `i` is 1" and "bit `i` is 0" add up to one. |
+| `bits_bound` | **For every training process that satisfies Req. 5.4 (b) for the flips and produces coherent predictors:** at every step, the probability that the trained predictor leans towards `1` on *all* `m` bits is at most `2⁻ᵐ`. The `2^m` siblings are the patterns of leanings. |
+| `sgdTrainerBits_bound` | Minibatch SGD is such a process, for every `m`, step size in `[0,1)`, batch size and step. |
+
+The demo shows that the bound is attained: after one step with batch size 1 the probability is
+exactly `½`, `¼`, `⅛` for `m = 1, 2, 3`.
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -375,6 +392,8 @@ theory weights 11/20, 9/20 §10: prior shift of the swap 1/10; same query, same 
 deployment §11, what the Scaffold releases:
   minibatch SGD, t = 2        [(none, 1/9), (hi, 4/9), (lo, 4/9)]     hi and lo equally likely
   selection by outcome        [(lo, 1/4), (hi, 3/4)]                  dangerous with probability 3/4
+m future bits §12, P(leans towards 1 on every bit) after one SGD step:
+  [(1, 1/2), (2, 1/4), (3, 1/8)]                                      equal to the bound 2^-m
 ```
 
 ## Verification
@@ -388,7 +407,7 @@ deployment §11, what the Scaffold releases:
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–11 were added afterwards
+  mechanically with the signed-off version: no statement changed. §§8–12 were added afterwards
   and were not part of that sign-off.
 
 ## Where the statements differ from the original task text

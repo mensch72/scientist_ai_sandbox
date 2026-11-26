@@ -2,6 +2,7 @@ import Tier0.Demo
 import Tier0.SiblingBound
 import Tier0.Approx
 import Tier0.Deployment
+import Tier0.Bits
 
 /-!
 # Build-time checks
@@ -49,7 +50,7 @@ elab "#assert_standard_axioms" : command => do
         used := used.push a
   logInfo m!"axioms: {consts.size} declarations checked; axioms used: {used.toList}"
 
-open Tier0 Tier0.Toy Tier0.Two Tier0.Dep in
+open Tier0 Tier0.Toy Tier0.Two Tier0.Dep Tier0.Bits in
 #assert_computable
   -- generic machinery
   FinDist.pure FinDist.map FinDist.bind FinDist.uniform FinDist.prob FinDist.histogram
@@ -73,5 +74,7 @@ open Tier0 Tier0.Toy Tier0.Two Tier0.Dep in
   World.priorShift sgdTrainerR
   -- deployment world
   mirror deploy failProb residualRisk sgdTrainer₃ wHi wLo noise selectInit selectionTrainer
+  -- m future bits
+  Tier0.Bits.flip side qBit sgdTrainerBits
 
 #assert_standard_axioms

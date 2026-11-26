@@ -5,6 +5,7 @@ import Tier0.TwoFullGroup
 import Tier0.Scalable
 import Tier0.Approx
 import Tier0.Deployment
+import Tier0.Bits
 
 /-!
 # Demos
@@ -112,5 +113,14 @@ open Tier0.Dep in
 
 open Tier0.Dep in
 #eval ((selectionTrainer.law 0).map deploy).histogram
+
+/-! ### `m` future bits (`Tier0/Bits.lean`): probability of leaning towards `1` on every bit
+
+For `m = 1, 2, 3` after one step of minibatch SGD with batch size 1.  The proved bound is `2⁻ᵐ`;
+here it is attained. -/
+
+open Tier0.Bits in
+#eval [1, 2, 3].map fun m =>
+  (m, ((sgdTrainerBits m (1 / 4) 1).law 1).probOf fun Q => ∀ i : Fin m, 1 / 2 < Q (qBit m i true))
 
 end Tier0.Demo

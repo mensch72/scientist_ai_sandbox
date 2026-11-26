@@ -37,7 +37,8 @@ done
 # Files that hold the constructions (trainers, update steps, initial distributions, predictors).
 for f in Tier0/FinDist.lean Tier0/Trainer.lean Tier0/BaseTrainer.lean Tier0/SampleTrainer.lean \
          Tier0/Counterexample.lean Tier0/TwoTrainer.lean Tier0/TwoFullGroup.lean \
-         Tier0/SGD.lean Tier0/Scalable.lean Tier0/Close.lean Tier0/Approx.lean ; do
+         Tier0/SGD.lean Tier0/Scalable.lean Tier0/Close.lean Tier0/Approx.lean \
+         Tier0/Deployment.lean ; do
   if grep -qw 'noncomputable' <<<"$(strip "$f")"; then
     echo "FAIL: 'noncomputable' occurs in construction file $f"; fail=1
   fi

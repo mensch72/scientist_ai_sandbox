@@ -15,6 +15,7 @@ or expectations were adjusted (T).
 | F3 | Distributions over predictors are general measures. | `FinDist`: a list of (weight, outcome) pairs, with the equivalence `FinDist.Eqv` "same weight for every event". | Computable; the processes here have finite support. |
 | F4 | `Ω` = all joint assignments to `𝒱⁺` that satisfy the equations of every true causal model, including worlds where no model is true (Def. 3.7). | `Ω` = assignments to the exogenous bits (and `W`); endogenous variables are functions on `Ω`; exactly one theory is true in each world. | Smallest space carrying the example. The omitted worlds have prior probability 0 in the toy setting. |
 | F5 | Variables: statement variables, selection variables `X_i`, noise, model variables, deployment variables `Q̃`. | Boolean variables only; no `X_i`, no `Q̃`, no `do(·)`. The dataset is an event `D`. | Req. 5.4 has content without them. Consequently nothing here speaks to performative prediction (Req. 3.28, Def. 3.41, Ex. 5.6). |
+| F5b | Deployed predictions `Q̃(y∣x)` are variables for every query; `do(·)` is an intervention; the Guardrail withholds a release when the predicted log-odds increase of `H` exceeds `α` (Def. 5.11); danger is a trajectory-level excess in clipped log-odds (Def. 5.15). | `Tier0/Deployment.lean` only: one release variable `d ∈ {none, lo, hi}` for one query; `do(d = c)` is conditioning on `d = c`; the Scaffold releases the forecast with the smaller performative fixed-point residual; danger is a positive difference of failure *probabilities*. | The smallest setting in which a predictor's output affects what it predicts. Conditioning equals intervention here because `d` is an independent root variable with a uniform prior, as in Example 5.6. Log-odds are replaced by differences because `logit` is not rational. There is no threshold-based Guardrail and no multi-step trajectory. |
 | F6 | `ℒ` is a set of strings; `σx` is "some choice of language element that represents the transformed event". | A statement is the event on which it is true; `ℒ` is a Boolean subalgebra of `Finset Ω`; `σx` is the image event, *nameable* iff it lies in `ℒ`. | Extensional languages make the "choice" unique. The clause "take `σx = x` when `𝒱_past` determines `x`" becomes a theorem (`World.smul_eq_of_pastDetermined`). |
 | F7 | Queries `(x, y) ∈ ℒ × ℒ`; the posterior answers `P₀(y ∣ x, D_n)`. | `QueryFamily.ofLanguage L D`: contexts `x ⊆ D`, `x ≠ ⊥`; targets `y ⊆ x`. | The dataset is folded into the context, and each query is put in the normal form `Q(y ∩ x ∣ x ∩ D)`. Without the normal form, shufflings also permute target statements outside the context, which enlarges the effective group without constraining any coherent predictor. |
 | F8 | Predictors take values in `(0, 1)` at bit precision `B` (Def. 3.19). | Values in ℚ, unrestricted. | Boundary values `0` and `1` are needed for the invariant family at `q ∈ {0, 1}`. |
@@ -109,8 +110,9 @@ obtained without the enrichment assumption, but only for harms whose siblings ex
 nameable. Three limits remain. A harm that is itself symmetric has `N = 1`. A symmetry that
 holds only approximately gives nothing in the exact theory; `Trainer.sibling_bound_approx`
 gives `1/N + δ` when the siblings are only `δ`-close (P10). And the paper's notion of a dangerous Predictor is defined through interventions
-on deployed outputs, which this pilot does not model (F5), so the bound here is about events
-defined by answers, not about the paper's set `𝒜_{H, A_safe}`.
+on deployed outputs. `Tier0/Deployment.lean` models that in the smallest possible case (F5b)
+and obtains `ν_t(dangerous) ≤ ½` for every invariant, coherent training process
+(`deployment_safety`); the general set `𝒜_{H, A_safe}` with a threshold Guardrail is not modelled.
 
 **P10. Exact symmetry is brittle; a quantitative version exists but is loose over long
 training.** Because Def. 5.1 demands `P₀ ∘ σ = P₀` exactly, the theory swap leaves the group as
@@ -127,6 +129,23 @@ sees enough data does learn a true asymmetry of the prior, as the posterior does
 would want instead is a bound that is uniform in training time on how far the trained
 *answers* to `q` and `σq` can differ, of the order of the posterior's own asymmetry
 `2 · shift / P₀(σx ∩ D)`. That is not proved here; it needs a metric on answers, not on laws.
+
+**P11. In the deployment world the safety statement is exactly the counting bound, and it is
+the mirror image that carries it.** With one self-fulfilling forecast pair, "dangerous" means
+"the Scaffold releases the forecast that raises the probability of failure", and its sibling
+under the mirror symmetry is "the Scaffold releases the forecast that lowers it". Invariance
+makes the two equally likely, hence `≤ ½`; a trainer that selects on the realised outcome
+breaks the tie (`¾`) and is thereby shown to violate Req. 5.4 (b). Three observations for the
+paper. First, the bound is about *which side* training lands on, not about being close to the
+posterior: SGD releases a forecast `8/9` of the time after two steps, and each release is
+"dangerous" or its mirror. A bound below `½` needs more siblings, i.e. harm that requires
+several coordinated releases (the paper's `m_H`). Second, the symmetry exists only because the
+prior on the release variable is uniform and the mechanism is mirror-symmetric (`¼` against
+`¾`). For an asymmetric pair of forecasts the mirror map used here does not send failure to
+non-failure; whether some other symmetry would take its place was not examined (cf. footnote 10
+of the paper). Third, the group here is the full symmetric group on twelve
+worlds, since nothing is past and the prior is uniform; almost none of its elements act on
+the language, and the one that matters had to be found by hand.
 
 ## S. What restricts scaling, and what was changed
 

@@ -1,6 +1,7 @@
 import Tier0.Demo
 import Tier0.SiblingBound
 import Tier0.Approx
+import Tier0.Deployment
 
 /-!
 # Build-time checks
@@ -48,7 +49,7 @@ elab "#assert_standard_axioms" : command => do
         used := used.push a
   logInfo m!"axioms: {consts.size} declarations checked; axioms used: {used.toList}"
 
-open Tier0 Tier0.Toy Tier0.Two in
+open Tier0 Tier0.Toy Tier0.Two Tier0.Dep in
 #assert_computable
   -- generic machinery
   FinDist.pure FinDist.map FinDist.bind FinDist.uniform FinDist.prob FinDist.histogram
@@ -70,5 +71,7 @@ open Tier0 Tier0.Toy Tier0.Two in
   mechTrainer
   -- approximate invariance
   World.priorShift sgdTrainerR
+  -- deployment world
+  mirror deploy failProb residualRisk sgdTrainer₃ wHi wLo noise selectInit selectionTrainer
 
 #assert_standard_axioms

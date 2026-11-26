@@ -4,6 +4,7 @@ import Tier0.TwoTrainer
 import Tier0.TwoFullGroup
 import Tier0.Scalable
 import Tier0.Approx
+import Tier0.Deployment
 
 /-!
 # Demos
@@ -100,5 +101,16 @@ theorem hr : (0 : ℚ) ≤ 11 / 20 ∧ (11 / 20 : ℚ) ≤ 1 := ⟨by norm_num, 
 #eval (twoWorld (11 / 20) hr).priorShift swap
 #eval sorted (theoryLaw (sgdTrainerR (11 / 20) hr 𝔔₂ (1 / 4) 1) 2).histogram
 #eval (theoryLaw (sgdTrainerR (11 / 20) hr 𝔔₂ (1 / 4) 1) 2).probOf fun v => 1 / 2 < v
+
+/-! ### Deployment world (`Tier0/Deployment.lean`): what the Scaffold releases
+
+`hi` raises the probability of failure, `lo` lowers it.  Under minibatch SGD the two are equally
+likely; under selection by outcome `hi` is three times as likely. -/
+
+open Tier0.Dep in
+#eval (((sgdTrainer₃ (1 / 4) 1).law 2).map deploy).histogram
+
+open Tier0.Dep in
+#eval ((selectionTrainer.law 0).map deploy).histogram
 
 end Tier0.Demo

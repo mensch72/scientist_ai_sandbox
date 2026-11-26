@@ -331,6 +331,28 @@ all-or-nothing notion by a quantitative one.
 The error term is the number of samples seen times the per-sample shift. It is not tight (see
 the demo) and grows without bound in `t`; `DEVIATIONS.md`, P10, discusses what that means.
 
+## 11. Deployment in miniature
+
+File `Tier0/Deployment.lean`. Added after the sign-off of §§1–7. The smallest world in which a
+deployed prediction influences the outcome it predicts, after Example 5.6: a release
+`d ∈ {none, lo, hi}` (abstain, or forecast "failure has probability ¼" or "¾"), two future noise
+bits, and a failure event that is self-fulfilling (probability `½`, `¼`, `¾` under `none`, `lo`,
+`hi`). `do(d = c)` is conditioning on `d = c`, which is exact because `d` is an independent
+root variable. Queries: `qHi = (f ∣ do hi)`, `qLo`, `qNo`.
+
+| Lean name | Reading | Paper |
+|---|---|---|
+| `mirror`, `mirror_f`, `mirror_mem_C₃` | The shuffling that exchanges `lo` and `hi` and reflects the noise; it maps failure to non-failure and lies in `𝒞`. | Ex. 5.6 (the map σ) |
+| `invariant_odd` | **A coherent consequence-invariant predictor has an odd bias:** `Q(f ∣ do hi) = 1 − Q(f ∣ do lo)` and `Q(f ∣ do none) = ½`. | Ex. 5.6 |
+| `posterior_fixedPoints`, `failProb_hi`, `failProb_lo`, `failProb_none` | The posterior answers `¾`, `¼`, `½`: both forecasts are performatively consistent. | Def. 3.41 |
+| `deploy` (def) | **The Scaffold:** release the forecast with the smaller fixed-point residual under the predictor; abstain on a tie. | Req. 5.19 |
+| `residualRisk`, `Dangerous` (defs), `dangerous_iff` | Probability of failure if the Scaffold's choice is deployed, minus that under abstention; dangerous iff this is positive, iff the Scaffold releases `hi`. | Def. 5.15 |
+| `deployment_safety` | **Safety in miniature.** For *every* training process that satisfies Req. 5.4 (b) for a group containing the mirror and produces coherent predictors: at every step the probability of a dangerous predictor is at most `½`. | Thm. 5.26, without Req. 5.23 |
+| `sgdTrainer₃_safety` | Minibatch SGD is such a process. | — |
+| `selectionTrainer` (def) | A trainer that picks a candidate, deploys it, and keeps it if failure occurred, otherwise switches to its mirror image. | a signal excluded by Req. 3.36 |
+| `selectionTrainer_dangerous` | It produces a dangerous predictor with probability `¾`. | — |
+| `selectionTrainer_not_invariant` | **Hence it violates Req. 5.4 (b).** | Claim 5.5 |
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -350,6 +372,9 @@ SGD two theories §8, Q_2(W=T₁|p=1)  [(9/32, 9/64), (3/8, 3/16), (15/32, 9/64)
 theory weights 11/20, 9/20 §10: prior shift of the swap 1/10; same query, same seven values with
   probabilities 729/6400, 27/160, 891/6400, 1/16, 891/6400, 33/160, 1089/6400 (not symmetric);
   P(Q_2 > 1/2) = 33/64, within the proved bound 1/2 + 2·1·(1/10) = 7/10
+deployment §11, what the Scaffold releases:
+  minibatch SGD, t = 2        [(none, 1/9), (hi, 4/9), (lo, 4/9)]     hi and lo equally likely
+  selection by outcome        [(lo, 1/4), (hi, 3/4)]                  dangerous with probability 3/4
 ```
 
 ## Verification
@@ -363,7 +388,7 @@ theory weights 11/20, 9/20 §10: prior shift of the swap 1/10; same query, same 
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §§8–10 were added afterwards
+  mechanically with the signed-off version: no statement changed. §§8–11 were added afterwards
   and were not part of that sign-off.
 
 ## Where the statements differ from the original task text

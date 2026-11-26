@@ -93,6 +93,25 @@ structure (`mem_HC₂_iff`, `HC₂_nodup`), but the initial distribution still h
 At scale, "invariant initial law" has to come from the structure of the sampler, as in
 `priorSampler_map_eqv`, not from a list. Part S does this: `sgdTrainer` needs no list.
 
+**P9. Consequence invariance does not by itself bound the probability of a dangerous
+Predictor.** It constrains the direction of training, not the size of errors: a process that
+puts half its mass on `β = 0.01` and half on `β = 0.99` is invariant. In the paper, Thm. 5.26
+is derived from Req. 5.23 (bounded enrichment), which is assumed, and Thm. B.10 from
+Assumptions B.3 and B.7; Req. 5.4 enters as motivation for those assumptions, not as a step of
+a proof. What invariance yields on its own is a counting bound, which the paper mentions after
+Example 5.6 ("the strength of this protection scales with the number of symmetries in 𝒞 that
+carry the event to disjoint siblings") and does not analyse. It is proved here
+(`Trainer.sibling_bound`, `Trainer.orbit_bound`): with `N` pairwise disjoint sibling events,
+`ν_t(E) ≤ 1/N`. In the base world `N = 2`; in the two-theory world two independent symmetries
+give `N = 4` (`sgdTrainer₂_joint_bound`). If a harm requires `m` coordinated deviations that
+each have an independent mirror image, `N = 2^m`; this is the paper's sparsity intuition
+obtained without the enrichment assumption, but only for harms whose siblings exist and are
+nameable. Three limits remain. A harm that is itself symmetric has `N = 1`. A symmetry that
+holds only approximately gives nothing, because the group requires exact preservation of the
+prior (P7). And the paper's notion of a dangerous Predictor is defined through interventions
+on deployed outputs, which this pilot does not model (F5), so the bound here is about events
+defined by answers, not about the paper's set `𝒜_{H, A_safe}`.
+
 ## S. What restricts scaling, and what was changed
 
 The constructions of the first version proved Req. 5.4 with devices that work only for toy

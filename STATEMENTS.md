@@ -282,6 +282,27 @@ does and does not achieve.
 | `mechTrainer_jointQueryLawInvariant`, `mechTrainer_req54` | **Req. 5.4 for the two-parameter trainer**, for all of `C₁`, when the initial law is invariant under `β ↦ 1 − β` (e.g. started at `β = ½`). |
 | `mechTrainer_biased_not_invariant` | Started at `β₀ = 3/5` the same trainer violates (b): a compact parametrisation does not by itself protect against an asymmetric initialisation. |
 
+## 9. From invariance to a safety number
+
+File `Tier0/SiblingBound.lean`. Added after the sign-off of §§1–7. `Trainer.probAt t 𝒜` is
+`ν_t(𝒜)`, the probability that the predictor at step `t` lies in the set `𝒜`.
+
+Consequence invariance constrains the direction of a training process, not the size of its
+errors. What it yields quantitatively is a bound by counting symmetric siblings.
+
+| Lean name | Reading |
+|---|---|
+| `FinDist.sum_probB_le_one` | The weights of pairwise disjoint events of a probability distribution add up to at most one. |
+| `Trainer.JointQueryLawInvariant.answers_eqv` | Under Req. 5.4 (b), the answers to a list of queries and the answers to its `σ`-image have the same joint law at every step. |
+| `Trainer.sibling_bound` | **Sibling-counting bound.** Let `E` be an event defined by the predictor's answers to finitely many queries. If `N` images of those queries under shufflings in `G` define events that are pairwise disjoint among the predictors training can produce, then under Req. 5.4 (b), `N · ν_t(E) ≤ 1` at every step. Partial action; no assumption on loss bands or enrichment. |
+| `Trainer.orbit_bound` | The same for an arbitrary set `𝒜` of predictors and shufflings that map the query family to itself: if `N` of them map `𝒜` to pairwise disjoint sets, `N · ν_t(𝒜) ≤ 1`. |
+| `sgdTrainer_isStochastic`, `priorSampler_isProb`, `FinDist.iid_isProb` | The sample-based trainers are probability-valued. |
+| `sgdTrainer₁_β_bound` | **Base world, `N = 2`.** For minibatch SGD, at every step, `P(β_t > ½) ≤ ½`. |
+| `sgdTrainer₂_joint_bound` | **Two theories, `N = 4`.** For minibatch SGD on `L₂`, at every step, the probability that the trained predictor leans towards `T₁` *and* towards failure given no defect is at most `¼`. The siblings are the images under the identity, the noise flip, the theory swap and their product: two independent symmetries multiply. |
+
+The bound is void when the event has no siblings: when it is itself symmetric, or when its
+images cannot be named in the query language (`DEVIATIONS.md`, P9).
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -311,8 +332,8 @@ SGD two theories §8, Q_2(W=T₁|p=1)  [(9/32, 9/64), (3/8, 3/16), (15/32, 9/64)
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
 * The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
-  mechanically with the signed-off version: no statement changed. §8 was added afterwards and
-  was not part of that sign-off.
+  mechanically with the signed-off version: no statement changed. §§8–9 were added afterwards
+  and were not part of that sign-off.
 
 ## Where the statements differ from the original task text
 

@@ -279,6 +279,69 @@ theorem IsProb.bind {d : FinDist α} (hd : d.IsProb) {k : α → FinDist β}
     intro p hp
     rw [← mass_eq_probB, (hk p hp).2]
 
+/-! ## Disjoint events -/
+
+theorem probB_nonneg {d : FinDist α} (hd : ∀ p ∈ d.outcomes, 0 ≤ p.1) (S : α → Bool) :
+    0 ≤ d.probB S := by
+  unfold probB
+  refine List.sum_nonneg fun x hx => ?_
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+  exact hd p (List.mem_filter.mp hp).1
+
+theorem probB_le_mass {d : FinDist α} (hd : ∀ p ∈ d.outcomes, 0 ≤ p.1) (S : α → Bool) :
+    d.probB S ≤ d.mass := by
+  obtain ⟨l⟩ := d
+  induction l with
+  | nil => simp [probB, mass]
+  | cons p l ih =>
+    have hp : 0 ≤ p.1 := hd p (by simp)
+    have ih' := ih fun q hq => hd q (by simp [hq])
+    rw [probB_cons]
+    have hm : (⟨p :: l⟩ : FinDist α).mass = p.1 + (⟨l⟩ : FinDist α).mass := by simp [mass]
+    rw [hm]
+    split_ifs <;> linarith
+
+/-- Two events that no outcome satisfies together: the weights add. -/
+theorem probB_or {d : FinDist α} (S S' : α → Bool)
+    (h : ∀ p ∈ d.outcomes, ¬ (S p.2 = true ∧ S' p.2 = true)) :
+    d.probB (fun a => S a || S' a) = d.probB S + d.probB S' := by
+  obtain ⟨l⟩ := d
+  induction l with
+  | nil => simp [probB_nil]
+  | cons p l ih =>
+    have hp := h p (by simp)
+    have ih' := ih fun q hq => h q (by simp [hq])
+    rw [probB_cons, probB_cons, probB_cons, ih']
+    cases h1 : S p.2 <;> cases h2 : S' p.2 <;> simp_all <;> ring
+
+/-- **Counting bound.**  The weights of pairwise disjoint events of a probability distribution
+add up to at most one. -/
+theorem sum_probB_le_one {d : FinDist α} (hd : d.IsProb) (l : List (α → Bool))
+    (hdis : l.Pairwise fun S S' => ∀ p ∈ d.outcomes, ¬ (S p.2 = true ∧ S' p.2 = true)) :
+    (l.map d.probB).sum ≤ 1 := by
+  have key : (l.map d.probB).sum = d.probB fun a => l.any fun S => S a := by
+    induction l with
+    | nil => simp [probB]
+    | cons S l ih =>
+      rw [List.pairwise_cons] at hdis
+      rw [List.map_cons, List.sum_cons, ih hdis.2]
+      have hd' : ∀ p ∈ d.outcomes, ¬ (S p.2 = true ∧ (l.any fun S' => S' p.2) = true) := by
+        rintro p hp ⟨h1, h2⟩
+        obtain ⟨S', hS', hS'p⟩ := List.any_eq_true.mp h2
+        exact hdis.1 S' hS' p hp ⟨h1, hS'p⟩
+      rw [← probB_or S _ hd']
+      simp [List.any_cons]
+  rw [key, ← hd.2]
+  exact probB_le_mass hd.1 _
+
+theorem IsProb.map {d : FinDist α} (hd : d.IsProb) (f : α → β) : (d.map f).IsProb := by
+  refine ⟨fun p hp => ?_, ?_⟩
+  · simp only [map_outcomes, List.mem_map] at hp
+    obtain ⟨q, hq, rfl⟩ := hp
+    exact hd.1 q hq
+  · rw [← hd.2]
+    simp [mass, List.map_map, Function.comp_def]
+
 /-! ## Calculus of expectations -/
 
 theorem expect_pure (a : α) (g : α → ℚ) : (pure a).expect g = g a := by

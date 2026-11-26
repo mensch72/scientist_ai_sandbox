@@ -279,6 +279,36 @@ theorem IsProb.bind {d : FinDist α} (hd : d.IsProb) {k : α → FinDist β}
     intro p hp
     rw [← mass_eq_probB, (hk p hp).2]
 
+/-! ## Calculus of expectations -/
+
+theorem expect_pure (a : α) (g : α → ℚ) : (pure a).expect g = g a := by
+  simp [expect, pure]
+
+theorem expect_add (d : FinDist α) (g g' : α → ℚ) :
+    d.expect (fun a => g a + g' a) = d.expect g + d.expect g' := by
+  simp [expect, mul_add, List.sum_map_add]
+
+theorem expect_mul_left (d : FinDist α) (c : ℚ) (g : α → ℚ) :
+    d.expect (fun a => c * g a) = c * d.expect g := by
+  simp only [expect, ← List.sum_map_mul_left]
+  exact congrArg List.sum (List.map_congr_left fun p _ => by ring)
+
+/-- The expectation under `bind` is the expectation of the conditional expectations. -/
+theorem expect_bind (d : FinDist α) (k : α → FinDist β) (g : β → ℚ) :
+    (d.bind k).expect g = d.expect fun a => (k a).expect g := by
+  obtain ⟨l⟩ := d
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    have e : (bind ⟨p :: l⟩ k : FinDist β) =
+        ⟨((k p.2).outcomes.map fun r => (p.1 * r.1, r.2)) ++ (bind ⟨l⟩ k).outcomes⟩ := by
+      ext1; simp [bind]
+    rw [e, expect_cons, ← ih]
+    simp only [expect, List.map_append, List.sum_append, List.map_map]
+    congr 1
+    rw [← List.sum_map_mul_left]
+    exact congrArg List.sum (List.map_congr_left fun r _ => by simp only [Function.comp]; ring)
+
 /-- A property that holds for the outcomes of `d` and is preserved by `k` holds for the outcomes
 of `d.bind k`. -/
 theorem forall_outcomes_bind {d : FinDist α} {k : α → FinDist β} {P : β → Prop}

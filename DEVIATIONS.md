@@ -1,8 +1,9 @@
 # Deviations and findings
 
 Reference: Bengio et al. (2026), "Safety from Honesty in a Disinterested AI Predictor",
-arXiv:2606.29657v2. Three parts: where the formalisation departs from the paper (F), what in the
-paper turned out ambiguous or incomplete when formalised (P), and where the task's constraints
+arXiv:2606.29657v2. Four parts: where the formalisation departs from the paper (F), what in the
+paper turned out ambiguous or incomplete when formalised (P), what restricts scaling (S), and
+where the task's constraints
 or expectations were adjusted (T).
 
 ## F. Departures from the paper
@@ -26,7 +27,7 @@ or expectations were adjusted (T).
 | F14b | Req. 5.4 asks for an invariant process, not an invariant predictor ("a predictor Q … will almost certainly not satisfy the condition at initialization"). | Two kinds of construction: random symmetric initialisation (only the law of the trajectory is invariant) and fixed symmetric initialisation (`fixedTrainer`: each `Q_t` is invariant). | The second is stronger than the paper requires. It is available here because a weight vector fixed by the group can be written down; the paper's remark suggests this is not expected at scale. |
 | F15 | `𝒱_past` contains `𝒲` (Def. 3.17). Then `𝒞` cannot move the model variables. | Both versions are formalised. `Req54` uses `𝒞 = 𝔚.shufflings` with `𝒲` past, as in the paper. `Req54Plus` uses the larger group `𝒞⁺ = 𝔚.shufflingsPlus`, in which `𝒲` is counted as future. `Req54Plus.req54`: the strengthened requirement implies the paper's. | **`Req54Plus` is a deliberate strengthening.** With `𝒲` past, (b) places no constraint on how training treats two equally weighted theories that agree on the past and differ about the future: `biasedTrainer` starts with `Q₀(W=T₁ ∣ p=1) = 3/5`, satisfies `Req54` and violates `Req54Plus`. In the two-theory world `𝒞 ≅ ℤ₂⁸` does not contain the theory swap (`swap_not_mem_shufflings`, for every prior weight), while `𝒞⁺ ≅ S₄⁴` contains it iff the theories are equally weighted. Prop. 5.3 still holds for `𝒞⁺` (`World.posterior_consequenceInvariant_plus`), so the strengthened requirement is satisfied by the honest target. |
 | F16 | — | `C ≅ ℤ₂⁴` is stated as `C₁ ≃* (Bool × Bool → Multiplicative (ZMod 2))`, indexed by the four past fibres, together with an explicit description of the elements. Similarly `ℤ₂⁸` and `S₄⁴`. | `Multiplicative (ZMod 2)` is Mathlib's ℤ₂ as a multiplicative group. |
-| F17 | — | File layout differs from the suggestion: generic construction in `Trainer.lean`, base-world instance in `BaseTrainer.lean`; new files `FinDist.lean`, `FinDistLemmas.lean`, `SampleTrainer.lean`, `TwoTrainer.lean`, `TwoFullGroup.lean`, `Check.lean`. | The construction turned out to be generic over finite worlds. |
+| F17 | — | File layout differs from the suggestion: generic construction in `Trainer.lean`, base-world instance in `BaseTrainer.lean`; new files `FinDist.lean`, `FinDistLemmas.lean`, `SampleTrainer.lean`, `TwoTrainer.lean`, `TwoFullGroup.lean`, `SGD.lean`, `Scalable.lean`, `Check.lean`. | The construction turned out to be generic over finite worlds. |
 
 ## P. Ambiguities and gaps in the paper
 
@@ -90,7 +91,44 @@ For `G₂` (512 elements) a list suffices. For `𝒞⁺ ≅ S₄⁴` the list `H
 structure — an independent uniform permutation per past fibre — and the proof uses only that
 structure (`mem_HC₂_iff`, `HC₂_nodup`), but the initial distribution still has 331 776 points.
 At scale, "invariant initial law" has to come from the structure of the sampler, as in
-`priorSampler_map_eqv`, not from a list.
+`priorSampler_map_eqv`, not from a list. Part S does this: `sgdTrainer` needs no list.
+
+## S. What restricts scaling, and what was changed
+
+The constructions of the first version proved Req. 5.4 with devices that work only for toy
+worlds. The revision (`Tier0/SGD.lean`, `Tier0/Scalable.lean`) replaces three of them. Nothing
+was removed; the earlier constructions remain as the signed-off deliverables.
+
+| # | Device that does not scale | Replacement | Status |
+|---|---|---|---|
+| S1 | **Listing the group.** The initial law was made invariant by averaging over an explicit list `H` of group elements (2, 512 or 331 776 of them). The designer had to know the group. | `sgdTrainer` uses the world only through prior samples, the dataset and operations that do not depend on the names of worlds. Its invariance under the *whole* group follows from that (`sgdTrainer_prior_jointQueryLawInvariant`); the group is never listed and need not be known. On the two-theory world this gives Req. 5.4⁺ directly (`sgdTrainer₂_req54Plus`). | Resolved for finite worlds. |
+| S2 | **Being handed the posterior.** `brierStep` moves towards the exact `π`. | `sampleStep` and `batchStep` see samples only. | Resolved. The expected minibatch step is the Brier step with step size `κ·(1 − (1 − P₀(D))^m)` for every batch size (`batchStep_expect`); for `m = 1` this is `sampleStep_expect`, and `batchStep_singleton` identifies the two steps. No convergence statement is proved. |
+| S3 | **One parameter per world.** `Weights Ω` has `|Ω|` coordinates, exponential in the number of variables. | The symmetry theorem (`Trainer.ofSampler_jointQueryLawInvariant`) is stated for an arbitrary parameter space. `mechTrainer` instantiates it with two parameters, one per mechanism. | Shown possible on the base world. Not general: see below. |
+| S4 | **A sampler that lists the sample space.** `priorSampler` takes a list of all worlds. | `ancestral₁` draws the exogenous bits in causal order; its invariance is proved from the structure (`coin_xor_eqv`, `ancestral₁_fibreFlip_eqv`). | Shown on the base world only. A general statement needs structural causal models as objects (tier 1). |
+| S5 | **Statements as events, `Fintype Ω`, `decide` over worlds.** | — | Not addressed. Languages are still extensional and several base-world facts are checked by `decide` over the 8 or 16 worlds. |
+| S6 | **Exact laws as lists.** `FinDist` stores every outcome; laws grow as `|support of ρ|^t`. | — | Not addressed, and not needed for the proofs: they use only `FinDist.Eqv`, `map` and `bind`. It limits the `#eval` demos, not the theorems. |
+
+**What the group-agnostic result does and does not guarantee.**
+
+* It is a statement about a *shape* of training: every quantity the trainer computes is a
+  function of prior samples, the dataset, and name-independent operations. Anything that breaks
+  the shape breaks the proof, and the counterexamples show it can break the property: a tilted
+  initial law (`tiltedInitTrainer`, `mechTrainer_biased_not_invariant`) or an update whose step
+  size depends on a future outcome (`tiltedStepTrainer`).
+* It concerns samples from the prior `P₀`. A trainer fed with other data is invariant under
+  the symmetries of *that* sampler (`sgdTrainer_jointQueryLawInvariant` takes any sampler), which
+  may be fewer.
+* With weights on worlds, "name-independent" is automatic: a permutation of worlds permutes
+  coordinates. With a compact parametrisation it is not. A shuffling must be *realised* on
+  parameters (`SamplerSymmetry`: a map on parameters matching the readout, under which the
+  update is jointly equivariant and the initial law invariant). For `Mech` the flip `σ₀` is
+  realised by `β ↦ 1 − β`. For a general architecture, which shufflings are realised is a
+  property of the architecture and has to be established for it; a shuffling that is not
+  realised is not covered. This is the question tier 1 has to answer, and the reason S3 is
+  marked as not general.
+* `mechTrainer` is invariant only for symmetric initial laws; `sgdTrainer` with the uniform
+  initialisation needs no such choice. Compactness therefore trades a structural guarantee for
+  a design obligation.
 
 ## T. Adjustments to the task
 
@@ -101,9 +139,9 @@ v4.36.0, `Rat.normalize` — and hence `Rat.add`, `Rat.mul`, `Rat.div` — depen
 `Classical.choice` through proof terms in Lean core. Even `def x : ℚ := 2 / 3` reports
 `[propext, Classical.choice, Quot.sound]`.
 Replacement (i)–(iv): (i) `scripts/check.sh` verifies that the construction files contain no
-`noncomputable`; (ii) `#assert_computable` in `Tier0/Check.lean` verifies for 41 named
+`noncomputable`; (ii) `#assert_computable` in `Tier0/Check.lean` verifies for the named
 constructions that `Lean.isNoncomputable` is false and compiled code exists; (iii) the `#eval`
-demos run as part of `lake build`; (iv) `#assert_standard_axioms` verifies that all 1255
+demos run as part of `lake build`; (iv) `#assert_standard_axioms` verifies that all
 declarations of the project depend only on `propext`, `Classical.choice`, `Quot.sound`. The
 optional item (v), a checker that walks definitions while skipping proof terms, was not written.
 

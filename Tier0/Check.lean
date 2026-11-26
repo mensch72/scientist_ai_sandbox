@@ -62,5 +62,9 @@ open Tier0 Tier0.Toy Tier0.Two in
   tiltedInitTrainer tiltedStep tiltedStepTrainer
   -- two theories
   H₂ trainer₂ fixedPredictor₂ biasedTrainer J₂ theoryLaw HC₂ trainer₂C
+  -- scalable constructions: sample-based trainers without a group list
+  FinDist.iid Trainer.ofSampler batchStep empirical Weights.uniformOn sgdTrainer
+  sgdTrainer₁ sgdTrainer₂ coin ancestral₁ Mech.toWeights Mech.readout Mech.flip mechStep
+  mechTrainer
 
 #assert_standard_axioms

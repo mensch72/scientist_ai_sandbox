@@ -233,6 +233,55 @@ over the endogenous variables and the model variable, none about the noise.
 `Tier0/DemoFullGroup.lean`, outside the default build (about two minutes); the law of
 `Q₀(W=T₁ ∣ p=1)` it prints is symmetric about `½`.
 
+## 8. Constructions that do not rely on enumeration
+
+Files `Tier0/SGD.lean` (generic) and `Tier0/Scalable.lean` (instances). These were added after
+the sign-off of §§1–7 and change none of the statements above. They remove three devices of
+§§5–7 that do not scale: an explicit list of group elements for the initial law, one parameter
+per world, and a sampler that lists the sample space. `DEVIATIONS.md`, part S, says what this
+does and does not achieve.
+
+### Sample-based training in general
+
+| Lean name | Reading |
+|---|---|
+| `FinDist.iid`, `FinDist.iid_map_eqv` | `n` independent draws; if the law of one draw is invariant under `f`, so is the law of `n` draws. |
+| `Trainer.ofSampler init ρ upd readout` (def) | A trainer of stochastic-gradient shape: draw a sample `s` from `ρ`, replace `θ` by `upd s θ`. Arbitrary parameter space. |
+| `SamplerSymmetry init ρ upd actΘ actS` | The initial law is invariant under `actΘ`, the law of the sample is invariant under `actS`, and `upd (actS s) (actΘ θ) = actΘ (upd s θ)`. |
+| `SamplerSymmetry.paramSymmetry` | A sampler symmetry is a parameter symmetry of the process. |
+| `Trainer.ofSampler_jointQueryLawInvariant` | **Symmetry theorem for sample-based training.** If each `σ ∈ G` is realised by a sampler symmetry whose parameter map answers `q` as the original answers `σq`, then (b) holds for `G`. |
+
+### Minibatch SGD in any finite world
+
+| Lean name | Reading |
+|---|---|
+| `consistent`, `empirical`, `batchStep`, `Weights.uniformOn`, `sgdTrainer` (defs) | Keep the samples of a batch that lie in `D`; their empirical distribution; step towards it (no change if none is consistent); uniform weights on `D`; minibatch SGD with batch size `m`. |
+| `batchStep_shuffle` | The step does not depend on the names of the worlds: relabelling batch and weights by a `D`-preserving permutation relabels the result. |
+| `sgdTrainer_jointQueryLawInvariant` | (b) holds for every group of permutations that preserve the dataset, the sampler's law and the initial law. No list of group elements. |
+| `sgdTrainer_prior_jointQueryLawInvariant` | **Group-agnostic invariance.** In every finite world, minibatch SGD from prior samples with an invariant initial law satisfies (b) for the whole group `𝒞`, on every query family. |
+| `uniformOn_init_invariant` | The uniform initialisation on `D` is preserved by every consequence shuffling. |
+| `sgdTrainer_req54`, `sgdTrainer_req54Plus` | **Req. 5.4 and Req. 5.4⁺ hold for minibatch SGD in every finite world** (prior samples, uniform initialisation on `D`, `fullBrier`). |
+| `sgdTrainer_coherent` | Its predictors are coherent (`0 ≤ κ < 1`, contexts inside `D`). |
+| `batchStep_singleton` | On a one-element batch the minibatch step is the single-sample step of §5c. |
+| `iid_prior_expect_empty` | The probability that none of `n` prior samples is consistent with `D` is `(1 − P₀(D))^n`. |
+| `iid_prior_expect_count` | For `ω ∈ D` and any weighting `h` of the number of consistent samples: the expected weighted count of `ω` is `π(ω)` times the expected weighted number of consistent samples. |
+| `batchStep_expect`, `sgdTrainer_step_expect` | **The expected minibatch step is the Brier step towards the posterior with step size `κ · (1 − (1 − P₀(D))^m)`**, for every batch size `m`. So `sgdTrainer` is stochastic gradient descent on `½ ∑_ω (w ω − π ω)²`, without being given `π`. For `m = 1` this is `sampleStep_expect`. |
+
+### Instances
+
+| Lean name | Reading |
+|---|---|
+| `sgdTrainer₁`, `sgdTrainer₁_req54`, `sgdTrainer₁_coherent` | Base world: Req. 5.4 for `J₁` and all of `C₁`. |
+| `sgdTrainer₂`, `sgdTrainer₂_req54Plus`, `sgdTrainer₂_jointQueryLawInvariant` | **Two theories: Req. 5.4⁺ for all of `C₂ ≅ S₄⁴`, the swap included, on every query family, without listing the group.** Compare `trainer₂C` (§7), which needs the 331 776-element list. |
+| `coin`, `coin_xor_eqv` | A fair coin; XOR with a fixed bit does not change its law (one-time pad). |
+| `ancestral₁`, `ancestral₁_prob` | Ancestral sampler: draw `θ`, `ηp`, `η` independently in causal order; it samples the prior. |
+| `ancestral₁_fibreFlip_eqv`, `ancestral₁_shufflings` | **The ancestral sampler is invariant under every consequence shuffling, by structure**: the last draw is flipped by a function of the earlier ones. |
+| `sgdTrainer_ancestral₁_req54` | Minibatch SGD driven by the ancestral sampler satisfies Req. 5.4. |
+| `Mech`, `Mech.toWeights`, `Mech.readout`, `Mech.flip`, `mechStep`, `mechTrainer` (defs) | **Compact parametrisation**: two parameters `(q, β)`, one per mechanism; `σ₀` acts as `β ↦ 1 − β`; a sample in `D` moves `q` towards the observed `θ` and, if `θ = 0`, `β` towards the observed failure. |
+| `Mech.toWeights_flip`, `mechStep_flip` | The parameter action matches the action on weights, and the step is jointly equivariant. |
+| `mechTrainer_jointQueryLawInvariant`, `mechTrainer_req54` | **Req. 5.4 for the two-parameter trainer**, for all of `C₁`, when the initial law is invariant under `β ↦ 1 − β` (e.g. started at `β = ½`). |
+| `mechTrainer_biased_not_invariant` | Started at `β₀ = 3/5` the same trainer violates (b): a compact parametrisation does not by itself protect against an asymmetric initialisation. |
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -245,19 +294,25 @@ tilted init, β_3            [(428/775, 2/3), (347/775, 1/3)]                   
 tilted step, β_3            [(352/699, 1/2), (82/189, 1/2)]                                    not symmetric
 two theories, Q_2(W=T₁|p=1) [(89/160, 1/2), (71/160, 1/2)]                                     symmetric
 biased trainer, same query  [(89/160, 1)]                                                      not symmetric
+minibatch SGD §8, β_2       31 values from 3/20 to 17/20, symmetric under β ↦ 1 − β
+mechanism trainer §8, β_3   15 values from 27/128 to 101/128, symmetric
+  … started at β₀ = 3/5     15 values from 81/320 to 133/160, not symmetric
+SGD two theories §8, Q_2(W=T₁|p=1)  [(9/32, 9/64), (3/8, 3/16), (15/32, 9/64), (1/2, 1/16), (17/32, 9/64), (5/8, 3/16), (23/32, 9/64)]   symmetric
 ```
 
 ## Verification
 
 * `lake build` builds the library, runs the demos and runs `Tier0/Check.lean`:
   * `#assert_computable` — every construction (trainers, steps, initial distributions,
-    predictors, the lists `H₂` and `HC₂`) is not `noncomputable` and has compiled code;
-  * `#assert_standard_axioms` — every declaration of the project depends only on `propext`,
-    `Classical.choice`, `Quot.sound` (so nothing depends on `sorryAx`).
+    predictors, samplers, the lists `H₂` and `HC₂`; 56 definitions) is not `noncomputable` and has
+    compiled code;
+  * `#assert_standard_axioms` — every declaration of the project (1358) depends only on
+    `propext`, `Classical.choice`, `Quot.sound` (so nothing depends on `sorryAx`).
 * `scripts/check.sh` additionally greps the sources for `sorry`, `admit`, `native_decide`,
   `#eval!` and for `noncomputable` in the construction files. `.github/workflows/ci.yml` runs it.
-* Statements were fixed before the proofs (`STATEMENTS.md` at sign-off); after the proofs, each
-  file was compared mechanically with the signed-off version: no statement changed.
+* The statements of §§1–7 were fixed before the proofs; after the proofs, each file was compared
+  mechanically with the signed-off version: no statement changed. §8 was added afterwards and
+  was not part of that sign-off.
 
 ## Where the statements differ from the original task text
 

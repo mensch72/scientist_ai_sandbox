@@ -2,6 +2,7 @@ import Tier0.Counterexample
 import Tier0.SampleTrainer
 import Tier0.TwoTrainer
 import Tier0.TwoFullGroup
+import Tier0.Scalable
 
 /-!
 # Demos
@@ -65,5 +66,25 @@ def w₂ : Weights Ω₂ := fun ω =>
 -- The trainer that prefers `T₁` (satisfies Req. 5.4, violates Req. 5.4⁺): not symmetric.
 #eval (theoryLaw (biasedTrainer (1 / 4)) 0).histogram
 #eval (theoryLaw (biasedTrainer (1 / 4)) 2).histogram
+
+/-! ### Scalable constructions (`Tier0/SGD.lean`, `Tier0/Scalable.lean`)
+
+No list of group elements is used by any of these.  Lists are sorted by value. -/
+
+/-- Sort a table by value. -/
+def sorted (l : List (ℚ × ℚ)) : List (ℚ × ℚ) := l.mergeSort fun a b => a.1 ≤ b.1
+
+-- Minibatch SGD on the base world (batch size 2, two steps): law of `β_2`, symmetric about `½`.
+#eval sorted (βLaw (sgdTrainer₁ (1 / 4) 2) 2).histogram
+
+-- Mechanism-level trainer (two parameters, ancestral samples, three steps): law of `β_3`.
+#eval sorted (βLaw (mechTrainer (1 / 4) (FinDist.pure ⟨1 / 2, 1 / 2⟩)) 3).histogram
+
+-- The same trainer started with a preference `β₀ = 3/5`: not symmetric.
+#eval sorted (βLaw (mechTrainer (1 / 4) (FinDist.pure ⟨1 / 2, 3 / 5⟩)) 3).histogram
+
+-- Minibatch SGD on the two-theory world (batch size 1, two steps): law of `Q_2(W = T₁ | p = 1)`,
+-- symmetric about `½` although the group `C₂` was never listed.
+#eval sorted (theoryLaw (sgdTrainer₂ 𝔔₂ (1 / 4) 1) 2).histogram
 
 end Tier0.Demo

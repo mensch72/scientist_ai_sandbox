@@ -9,6 +9,8 @@ Everything is proved; there is no `sorry`.
 
 ## Where to start
 
+* [Status note](https://mensch72.github.io/scientist_ai_sandbox/) — an introduction for readers
+  new to the paper or to Lean (source: `docs/index.md`).
 * `STATEMENTS.md` — every theorem with a plain-language reading and its paper reference. Its
   guide lists the topics and has a table of which trainer satisfies what.
 * `DEVIATIONS.md` — departures from the paper (F), findings about the paper (P), what restricts

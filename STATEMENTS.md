@@ -565,8 +565,7 @@ convergence §17, deterministic Brier trainer from q = 1/2, β = 3/5, step 1/2, 
 * The statements of Part I were fixed before the proofs; after the proofs each file was
   compared mechanically with the signed-off version, and no statement had changed.
 * The check script was run on a fresh clone of the repository (committed files only).
-  `.github/workflows/ci.yml` runs the same script; it has not been executed on GitHub, because
-  the repository has no remote.
+  `.github/workflows/ci.yml` runs the same script on GitHub for every push; it has passed there.
 
 ## Where Part I differs from the original task text
 

@@ -1,6 +1,0 @@
-title: Scientist AI sandbox
-description: Machine-checked toy models for the Scientist AI safety argument
-theme: jekyll-theme-minimal
-markdown: kramdown
-kramdown:
-  input: GFM

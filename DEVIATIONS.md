@@ -135,6 +135,25 @@ would want instead is a bound that is uniform in training time on how far the tr
 *answers* to `q` and `σq` can differ, of the order of the posterior's own asymmetry
 `2 · shift / P₀(σx ∩ D)`. That is not proved here; it needs a metric on answers, not on laws.
 
+*Where near-symmetry comes from under the paper's prior.* The example with theory weights 11/20
+and 9/20 is artificial relative to the prior the paper has in mind. There the noise variables
+are independent and uniform (Def. 3.7, 3.8; Example 5.6 uses that flipping noise bits preserves
+the prior), so every rearrangement of future noise that keeps the past is an exact shuffling;
+and a prior that weights a program by `2^(−length)` (Remarks 3.9, 3.12) ties programs of equal
+length exactly and separates the others by at least a factor of two. What is rarely exact is
+the match between two statements: outcomes of unequal probability (an exact shuffling then
+carries one onto a non-nameable part of the other), mirror-image theories of unequal
+description length, and theories understood as classes of programs, whose total weights are sums
+of powers of two. The prior shift used here is one way to measure such a mismatch. For theories
+a multiplicative measure fits better: if `σ` changes every point mass by at most a factor `ρ`
+and fixes the data, every posterior probability and every posterior odds changes by at most
+`ρ²` (two lines from the proof of Prop. 5.3; not formalised), and for mirror-image theories
+`ρ = 2^(Δ length)`. A graded requirement in that form would bound the log-odds asymmetry of
+training by a constant times the difference in description length, with the posterior's
+constant 2 as the benchmark. Note also that the exact ties between equal-length theories are
+invisible to Def. 5.1 as long as `𝒲` counts as past (F15); they matter only for `𝒞⁺` and for
+the data shufflings (P14).
+
 **P11. In the deployment world the safety statement is exactly the counting bound, and it is
 the mirror image that carries it.** With one self-fulfilling forecast pair, "dangerous" means
 "the Scaffold releases the forecast that raises the probability of failure", and its sibling

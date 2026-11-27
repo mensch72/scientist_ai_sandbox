@@ -309,6 +309,11 @@ does and does not achieve.
 
 ### Minibatch SGD in any finite world
 
+"Minibatch" refers to batches of *worlds drawn from a sampler* (in the instances, the prior), not
+to batches of observed data points. The dataset `D` is a single past-determined event and acts as
+a filter on the drawn worlds. All laws are for a fixed `D`. Minibatch training on a set of
+recorded observations is not formalised.
+
 | Lean name | Reading |
 |---|---|
 | `consistent`, `empirical`, `batchStep`, `Weights.uniformOn`, `sgdTrainer` (defs) | Keep the samples of a batch that lie in `D`; their empirical distribution; step towards it (no change if none is consistent); uniform weights on `D`; minibatch SGD with batch size `m`. |

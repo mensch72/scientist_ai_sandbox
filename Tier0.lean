@@ -28,5 +28,8 @@ import Tier0.DataExamples
 import Tier0.DataGroup
 import Tier0.Ratio
 import Tier0.DataGroupBase
+import Tier0.Coupling
+import Tier0.CoupledRuns
+import Tier0.CoupledSGD
 import Tier0.Demo
 import Tier0.Check

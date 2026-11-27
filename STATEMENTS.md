@@ -17,7 +17,7 @@ The document has two parts.
 * **Part I (§§1–7)** is the original set of deliverables. Its statements were fixed and
   reviewed before any proof was written, and were checked mechanically to be unchanged
   afterwards.
-* **Part II (§§8–20)** was added later, in response to follow-up requests. It was not part of
+* **Part II (§§8–21)** was added later, in response to follow-up requests. It was not part of
   that review.
 
 | § | Topic | File |
@@ -42,6 +42,7 @@ The document has two parts.
 | 18 | Minibatch SGD on observed data | `DataSGD`, `DataExamples` |
 | 19 | Fixing only the data | `DataGroup`, `DataGroupBase` |
 | 20 | The graded requirement in multiplicative form | `Ratio` |
+| 21 | Two coupled runs: a bound on single runs, uniform in time | `Coupling`, `CoupledRuns`, `CoupledSGD` |
 
 **Which trainer satisfies what.** "Req. 5.4" is with the model variables past, as in the paper;
 "Req. 5.4⁺" with them future. (b) is always the joint partial-action form.
@@ -660,8 +661,38 @@ i.e. theory 2 one bit longer under a prior proportional to `2^(−length)`.
 
 The exponent 2 is the benchmark: it is what the posterior itself satisfies. A larger constant
 means that training amplifies an asymmetry of the prior. For single runs of the simulation-based
-trainer only the statement about means is proved; a bound on single runs that is uniform in
-time is not (`DEVIATIONS.md`, P10).
+trainer, §21 gives a bound that is uniform in time, in additive form.
+
+## 21. Two coupled runs: a bound on single runs that does not grow with time
+
+Files `Tier0/Coupling.lean` (the coupling of two prior samples), `Tier0/CoupledRuns.lean` (the
+coupled process and the contraction estimate) and `Tier0/CoupledSGD.lean` (the result). §10
+bounds the total-variation distance between the laws of the answers by `t · m · priorShift σ`,
+which grows with the number of steps. Here two runs are driven by coupled samples and the
+*weights* are compared.
+
+| Lean name | Reading |
+|---|---|
+| `World.maxCoupling σ worlds`, `maxCoupling_fst`, `maxCoupling_snd`, `maxCoupling_isProb` | A joint law of two worlds, each distributed as one prior sample, built so that the second is the `σ⁻¹`-image of the first as often as possible. |
+| `World.one_sub_sum_overlap`, `maxCoupling_mismatch` | The two samples fail to correspond with probability at most `priorShift σ`. |
+| `FinDist.iid_map`, `iid_congr`, `iid_probB_any_le` | Independent draws: mapping each draw, equivalent laws, and the union bound. |
+| `World.batchCoupling`, `batchCoupling_fst`, `batchCoupling_snd` | Two batches of `m` samples, coupled pair by pair; each alone is a batch of `m` prior samples. |
+| `batchCoupling_mismatch`, `batchCoupling_good` | The batches fail to correspond with probability at most `m · priorShift σ`; they correspond and contain a consistent sample with probability at least `1 − (1 − P₀(D))^m − m · priorShift σ`. |
+| `coupledLaw`, `coupledLaw_fst`, `coupledLaw_snd` | The joint law of two runs of a sample-based trainer driven by coupled samples; each run alone has the law of the trainer. |
+| `coupledLaw_expect_le` | **Contraction lemma.** If one coupled step maps the expected distance `d` to at most `a·d + b`, and `a·B + b ≤ B`, the expected distance is at most `B` at every step. |
+| `Weights.l1`, `batchStep_l1_same`, `batchStep_l1_move`, `batchStep_l1_diff` | The `L¹` distance of weight vectors. A step with the same batch contracts it by `1 − κ` (if the batch has a consistent sample); a step moves a weight vector by at most `2κ`; steps with different batches move two vectors apart by at most `2κ`. |
+| `batchStep_coupled_le` | One coupled step: the distance between the relabelled first run and the second run contracts when the batches correspond, and grows by at most `2κ` when they do not. |
+| `sgd_coupled_bound` | For any coupling of the batches: expected distance `≤ 2 · P(batches do not correspond) / P(they correspond and contain a consistent sample)`, at every step. |
+| `sgdTrainer_coupled` | **In every finite world, for every `σ` that maps the dataset to itself with `m · priorShift σ < 1 − (1 − P₀(D))^m`, and every step `t`:** there is a joint law of two weight vectors, each distributed as the trained weights after `t` steps, under which the expected `L¹` distance between the relabelled first and the second is at most `2 · m · priorShift σ / (1 − (1 − P₀(D))^m − m · priorShift σ)`. **The bound does not depend on `t`.** |
+| `sgdTrainer_coupled_exact` | For a prior-preserving `σ` the bound is zero. |
+| `twoWorld_prob_D₂`, `sgdTrainerR_coupled` | Two theories with weights `r`, `1 − r`, one simulated world per step: the bound is `2·|1 − 2r| / (¾ − |1 − 2r|)`. |
+
+The statement is a bound on the Wasserstein distance between the law of the trained weights and
+the law of their relabelled copy. It is the time-uniform counterpart of §10: there the laws
+become distinguishable as training goes on, here the weights themselves stay close. In the
+example with weights `11/20`, `9/20` the bound is `4/13 ≈ 0.31`; the computed expected distance
+under the coupling is `0`, `0.045`, `0.082` after 0, 1, 2 steps. What is still not proved is a
+consequence for events with a margin (the probability that an answer leans by more than `ε`).
 
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
@@ -705,6 +736,10 @@ fixing only the data §19, "theory 1, given all the data?" after 3 steps:
   from the prior [(2/3, 1)];   from wLuck [(3/4, 1)]
 graded requirement §20, theory weights 2/3, 1/3, SGD on observed data, (Q_3(T₁|p), Q_3(T₂|p)):
   [((2/3, 1/3), 1)]                                                  ratio 2, within the bound 4
+coupled runs §21, theory weights 11/20, 9/20, one simulated world per step, step size 1/4:
+  P(samples do not correspond) = 1/10,  P(correspond and consistent) = 27/40
+  expected L¹ distance of the coupled weights after 0, 1 steps: 0, 29/640      proved bound 4/13
+  (after 2 steps: 2673/32768, in Tier0/DemoFullGroup.lean)
 ```
 
 ## Verification
@@ -713,9 +748,9 @@ graded requirement §20, theory weights 2/3, 1/3, SGD on observed data, (Q_3(T�
   declared axioms, checks that the construction files contain no `noncomputable`, and runs
   `lake build`.
 * `lake build` builds the library, runs the demos, and runs `Tier0/Check.lean`:
-  * `#assert_computable` — 117 named constructions (trainers, steps, initial distributions,
+  * `#assert_computable` — 124 named constructions (trainers, steps, initial distributions,
     predictors, samplers, group lists) are not `noncomputable` and have compiled code;
-  * `#assert_standard_axioms` — all 2376 declarations of the project depend only on `propext`,
+  * `#assert_standard_axioms` — all 2469 declarations of the project depend only on `propext`,
     `Classical.choice`, `Quot.sound`, so nothing depends on `sorryAx`.
 * The statements of Part I were fixed before the proofs; after the proofs each file was
   compared mechanically with the signed-off version, and no statement had changed.

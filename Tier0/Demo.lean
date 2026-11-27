@@ -11,6 +11,7 @@ import Tier0.MeanField
 import Tier0.Convergence
 import Tier0.DataGroup
 import Tier0.Ratio
+import Tier0.CoupledSGD
 
 /-!
 # Demos
@@ -205,5 +206,23 @@ three steps.  Their ratio is `2`, within the proved bound `4`. -/
 
 #eval ((((dataTrainer 𝔔₂ (1 / 2) [D₂] 1 (FinDist.pure lenWorld.priorWeights)).law 3).map
     fun Q => (Q qW₁, Q qW₂)).histogram)
+
+/-! ### Two coupled runs (`Tier0/CoupledSGD.lean`)
+
+Two theories with prior weights `11/20`, `9/20`; one simulated world per step, step size `1/4`.
+The coupling of two prior samples: probability that they do not correspond, and that they
+correspond and are consistent with the data.  Then the expected `L¹` distance between the
+weights of one run with the theories exchanged and the weights of the other run, after 0 and 1
+steps.  The proved bound for every step is `2 · (1/10) / (3/4 − 1/10) = 4/13`. -/
+
+#eval (((twoWorld (11 / 20) hr).batchCoupling swap worlds₂ 1).probB fun s => !batchMatched swap s,
+  ((twoWorld (11 / 20) hr).batchCoupling swap worlds₂ 1).probB (batchGood swap D₂))
+
+/-- The expected distance of the two coupled runs after `t` steps. -/
+def coupledDist (t : ℕ) : ℚ :=
+  (coupledLaw (Weights.uniformOn D₂) ((twoWorld (11 / 20) hr).batchCoupling swap worlds₂ 1)
+    (batchStep D₂ (1 / 4)) t).expect fun p => (p.1.shuffle swap).l1 p.2
+
+#eval [0, 1].map fun t => (t, coupledDist t)
 
 end Tier0.Demo

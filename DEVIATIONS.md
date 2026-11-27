@@ -154,9 +154,13 @@ posterior's constant 2 as the benchmark. Minibatch SGD on observed data from the
 with that constant in every run and at every step (`dataTrainer_prior_answers_ratio`). For the
 simulation-based trainer the asymmetry of the *mean* weights is at every step a fraction
 `1 − (1 − κ')^t` of the posterior's (`sgdTrainer_mean_asymmetry`), so it is bounded uniformly in
-time; for its single runs a time-uniform bound is still open. A coupling argument suggests
-about `2mδ / P(batch contains a consistent world)` in expected `L¹` distance of the weights
-(each step contracts by `1 − κ`, a mismatched sample adds at most `2κ`); this is not formalised.
+time. For its single runs there is a time-uniform bound as well, in additive form
+(`sgdTrainer_coupled` in `Tier0/CoupledSGD.lean`): two runs driven by coupled prior samples
+have weights whose expected `L¹` distance, after relabelling one of them, is at most
+`2mδ / (1 − (1 − P₀(D))^m − mδ)` at every step, with `δ` the prior shift. Each step contracts
+the distance by `1 − κ`, and a pair of samples that do not correspond adds at most `2κ`. The
+bound is on weights, not on answers or on probabilities of events; a version for events with a
+margin is not proved.
 A rule that goes with the shorter theory alone has no finite constant (`wShort_no_ratio`). Note also that the exact ties between equal-length theories are
 invisible to Def. 5.1 as long as `𝒲` counts as past (F15); they matter only for `𝒞⁺` and for
 the data shufflings (P14).

@@ -35,6 +35,7 @@ Everything is proved; there is no `sorry`.
 | `DataSGD`, `DataExamples` | Minibatch SGD that draws its batches from the observed data; a world in which the data teach something |
 | `DataGroup`, `DataGroupBase` | Relabellings that fix only the data instead of the whole past; in the base world they add nothing |
 | `Ratio` | The graded requirement in multiplicative form: answers within the factor `ρ²`, at every step |
+| `Coupling`, `CoupledRuns`, `CoupledSGD` | Two coupled runs of the simulation-based trainer: a bound on single runs that does not grow with time |
 | `Demo`, `DemoFullGroup`, `Check` | `#eval` demos; build-time axiom and computability checks |
 
 ## Build and check

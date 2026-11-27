@@ -10,6 +10,7 @@ import Tier0.Objectives
 import Tier0.Convergence
 import Tier0.DataGroup
 import Tier0.DataGroupBase
+import Tier0.CoupledSGD
 
 /-!
 # Build-time checks
@@ -95,5 +96,7 @@ open Tier0 Tier0.Toy Tier0.Two Tier0.Dep Tier0.Bits Tier0.Learn in
   learn obs₅ dataTrainer₅ flip₅ qW₅ qβ₅ qθ₅ qWD τ₅ wLuck luckTrainer
   -- graded requirement in multiplicative form; blocks of the base world
   lenWorld wShort blockSet r₁
+  -- coupled runs
+  coupledLaw Weights.l1 batchMatched batchGood World.overlap World.maxCoupling World.batchCoupling
 
 #assert_standard_axioms

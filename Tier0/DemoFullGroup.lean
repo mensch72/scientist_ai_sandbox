@@ -23,4 +23,8 @@ open Tier0.Two
 #eval HC₂.length
 #eval (theoryLaw (trainer₂C 𝔔₂ (1 / 4) (FinDist.pure w₂)) 0).histogram
 
+/-! The expected distance of two coupled runs (`Tier0/CoupledSGD.lean`) after two steps; about
+twenty seconds.  Output: `(2, 2673 / 32768)`. -/
+#eval (2, coupledDist 2)
+
 end Tier0.Demo

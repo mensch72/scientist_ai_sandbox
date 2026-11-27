@@ -23,5 +23,8 @@ import Tier0.SCM
 import Tier0.MeanField
 import Tier0.Objectives
 import Tier0.Convergence
+import Tier0.DataSGD
+import Tier0.DataExamples
+import Tier0.DataGroup
 import Tier0.Demo
 import Tier0.Check

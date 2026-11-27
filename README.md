@@ -32,6 +32,8 @@ Everything is proved; there is no `sorry`.
 | `Deployment`, `LossBands` | A deployed prediction that affects its outcome; Thm. 5.26 and its premise |
 | `SCM`, `MeanField` | Structural causal models with independent noise bits; product-form models |
 | `Objectives`, `Convergence` | Partial-action invariance of objectives; convergence to the posterior |
+| `DataSGD`, `DataExamples` | Minibatch SGD that draws its batches from the observed data; a world in which the data teach something |
+| `DataGroup` | Relabellings that fix only the data instead of the whole past |
 | `Demo`, `DemoFullGroup`, `Check` | `#eval` demos; build-time axiom and computability checks |
 
 ## Build and check

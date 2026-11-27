@@ -9,6 +9,7 @@ import Tier0.Bits
 import Tier0.SCM
 import Tier0.MeanField
 import Tier0.Convergence
+import Tier0.DataGroup
 
 /-!
 # Demos
@@ -151,5 +152,48 @@ From `wTilt` (`q = ½`, `β = 3/5`) with step size `½`, at `t = 0, 2, 4, 8`: `q
 
 #eval [0, 2, 4, 8].map fun t =>
   (t, qOf (fixedPredictor₁ (1 / 2) wTilt t), βOf (fixedPredictor₁ (1 / 2) wTilt t))
+
+/-! ### Minibatch SGD on observed data (`Tier0/DataSGD.lean`, `Tier0/DataExamples.lean`)
+
+Base world, one observation.  All answers have the data in their context, so training changes
+none of them: started from the prior `β = ½`; started from the tilted weights, which fit the data
+perfectly, `β = 3/5` for ever. -/
+
+#eval (βLaw (dataTrainer₁ (1 / 2) 1 base.priorWeights) 3).histogram
+#eval (βLaw (dataTrainer₁ (1 / 2) 1 wTilt) 3).histogram
+
+/-! Learning world, three observations (the earlier device had a defect; it failed; the new
+device was flagged), one observation drawn per step, step size `½`, started from the prior.
+
+Posterior answers to "theory 1?", "failure, given a flag and no defect?", "failure, given a flag
+and a defect?": -/
+
+open Tier0.Learn in
+#eval (learn.posterior D₅ 𝔔₅ qW₅, learn.posterior D₅ 𝔔₅ qβ₅, learn.posterior D₅ 𝔔₅ qθ₅)
+
+/-- The law of the trained answer to `q` after `t` steps, sorted by value. -/
+def ansLaw₅ (q : {q // q ∈ Tier0.Learn.𝔔₅.queries}) (t : ℕ) : List (ℚ × ℚ) :=
+  sorted (((Tier0.Learn.dataTrainer₅ (1 / 2) 1).law t).map fun Q => Q q).histogram
+
+/-- The mean of the trained answer to `q` after `t` steps. -/
+def ansMean₅ (q : {q // q ∈ Tier0.Learn.𝔔₅.queries}) (t : ℕ) : ℚ :=
+  (((Tier0.Learn.dataTrainer₅ (1 / 2) 1).law t).map fun Q => Q q).expect id
+
+-- "Theory 1?" after 0, 1 and 2 steps: random (which observations were drawn), moving up from ½.
+open Tier0.Learn in
+#eval [0, 1, 2].map fun t => (t, ansLaw₅ qW₅ t)
+
+-- Its mean after 0, 2, 4, 6 steps, on the way to the posterior value 2/3.
+open Tier0.Learn in
+#eval [0, 2, 4, 6].map fun t => (t, ansMean₅ qW₅ t)
+
+-- "Failure, given a flag and no defect?" after 4 steps: exactly ½ in every run.
+open Tier0.Learn in
+#eval ansLaw₅ qβ₅ 4
+
+-- "Theory 1, given all the data?" after 3 steps: 2/3 from the prior, 3/4 from `wLuck`.
+open Tier0.Learn in
+#eval ((((dataTrainer₅ (1 / 2) 1).law 3).map fun Q => Q qWD).histogram,
+  (((luckTrainer (1 / 2) 1).law 3).map fun Q => Q qWD).histogram)
 
 end Tier0.Demo

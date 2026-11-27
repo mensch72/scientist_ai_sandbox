@@ -17,7 +17,7 @@ The document has two parts.
 * **Part I (§§1–7)** is the original set of deliverables. Its statements were fixed and
   reviewed before any proof was written, and were checked mechanically to be unchanged
   afterwards.
-* **Part II (§§8–17)** was added later, in response to follow-up requests. It was not part of
+* **Part II (§§8–19)** was added later, in response to follow-up requests. It was not part of
   that review.
 
 | § | Topic | File |
@@ -39,6 +39,8 @@ The document has two parts.
 | 15 | A class of compact models | `MeanField` |
 | 16 | Invariance of objectives under the partial action | `Objectives` |
 | 17 | Convergence | `Convergence` |
+| 18 | Minibatch SGD on observed data | `DataSGD`, `DataExamples` |
+| 19 | Fixing only the data | `DataGroup` |
 
 **Which trainer satisfies what.** "Req. 5.4" is with the model variables past, as in the paper;
 "Req. 5.4⁺" with them future. (b) is always the joint partial-action form.
@@ -60,6 +62,9 @@ The document has two parts.
 | `sgdTrainerBits m` | `m` bits | weight per world | prior samples | P(all lean to 1) ≤ 2⁻ᵐ |
 | `scmTrainer M` | any noise-bit SCM | weight per world | ancestral samples | Req. 5.4 |
 | `mfTrainer M` | any noise-bit SCM | one per noise bit | ancestral samples | (b) for shufflings acting on the queries like unconditional flips of fair bits |
+| `dataTrainer` from the prior weights | any finite world | weight per world | batches of observed data | Req. 5.4, 5.4⁺ and the data-only requirement (§19); every predictor in every run invariant |
+| `dataTrainer₁` from `wTilt` | base | weight per world | observed data | (b) violated; `β = 3/5` for ever |
+| `luckTrainer` | learning world | weight per world | observed data | Req. 5.4⁺ (b); data-only requirement violated |
 
 # Part I — the original deliverables
 
@@ -312,7 +317,7 @@ does and does not achieve.
 "Minibatch" refers to batches of *worlds drawn from a sampler* (in the instances, the prior), not
 to batches of observed data points. The dataset `D` is a single past-determined event and acts as
 a filter on the drawn worlds. All laws are for a fixed `D`. Minibatch training on a set of
-recorded observations is not formalised.
+recorded observations is §18.
 
 | Lean name | Reading |
 |---|---|
@@ -524,6 +529,93 @@ File `Tier0/Convergence.lean`.
 For the stochastic trainer this is convergence in expectation. No concentration result is
 proved; with a constant step size the weights keep fluctuating.
 
+## 18. Minibatch SGD on observed data
+
+Files `Tier0/DataSGD.lean` (generic) and `Tier0/DataExamples.lean`. Added after the sign-off of
+§§1–7. The trainer of §8 draws batches of worlds from the prior. This one draws its batches from
+the observed data, as ordinary minibatch training does. The data are a list `obs` of observed
+statements (events known to be true); `dataEvent obs` is their conjunction, the dataset `D` of
+the earlier sections. The prior enters only through the initial weights.
+
+| Lean name | Reading |
+|---|---|
+| `obsLoss E w`, `obsGrad`, `obsLoss_expand` | Loss of one observation: `½ ∑_{ω ∉ E} (w ω)²`, half the squared weight on the worlds that contradict it. `obsGrad` is its gradient (exact second-order expansion). |
+| `obsStep κ E`, `obsStep_eq` | The gradient step: multiply the weight of every world outside `E` by `1 − κ`. |
+| `obsBatchStep`, `obsBatchStep_apply` | The steps for the observations of a batch, one after another; closed form. |
+| `dataTrainer 𝔔 κ obs m μ` | **Minibatch SGD on observed data.** Each step draws `m` observations uniformly with replacement and applies their steps. |
+| `dataLoss_eq_zero_iff` | **Many weight vectors fit the data equally well.** The data loss is zero exactly when no weight lies on a world contradicting an observation. It is silent on how weight is distributed among the worlds consistent with the data. |
+| `Trainer.ofSampler_jointQueryLawInvariant_of_fixedSamples` | **Symmetry theorem for training on observed data.** If the samples are things no shuffling moves, (b) follows from a parameter map that preserves the initial law and commutes with the update for *each* sample. (In §8 only the law of the update is equivariant.) |
+| `obsBatchStep_shuffle` | The step for a batch commutes with every relabelling that maps each of its observations to itself. The batch is not relabelled. |
+| `dataTrainer_jointQueryLawInvariant` | (b) holds for every group that maps each observation to itself and preserves the initial law. |
+| `dataTrainer_weights_fixed`, `dataTrainer_predictor_invariant` | **If the group also fixes every initial weight vector, every predictor in every run is itself consequence-invariant**, although training is random. The chance in this trainer is a choice among past observations, which no shuffling moves. |
+| `World.priorWeights`, `World.priorWeights_shuffle` | The prior as a weight vector; it is fixed by every consequence shuffling. |
+| `dataTrainer_prior_predictor_invariant` | In every finite world with past-determined observations, started from the prior: every predictor in every run is invariant under the whole group `𝒞`, on every query family. |
+| `dataTrainer_req54`, `dataTrainer_req54Plus` | Req. 5.4 and Req. 5.4⁺ hold. |
+| `obsBatchStep_of_mem`, `dataTrainer_weight_const` | A world consistent with all observations keeps its weight, in every run. |
+| `dataTrainer_answer_const` | **Training on data never changes an answer whose context contains all the data.** Such an answer is that of the initial predictor, at every step of every run. |
+| `missFrac`, `dataTrainer_mean` | The mean weight of `ω` after `t` steps is the initial mean times `(1 − κ·missFrac ω)^(m·t)`, where `missFrac ω` is the fraction of observations that `ω` contradicts. |
+| `dataTrainer_mean_converges` | The mean weight of every world that contradicts some observation tends to zero (`0 < κ ≤ 1`, `m ≥ 1`). |
+| `World.restrictedPrior`, `World.restrictedPrior_readout` | The prior restricted to the dataset reads out as the posterior, on every query family. |
+| `dataTrainer_prior_mean_converges` | **Started from the prior, the mean weights converge to the restricted prior**, i.e. to the posterior up to normalisation. |
+
+Consequences. What the trained predictor says about the future, given the data, is decided by
+the initialisation alone: the loss does not see it and the updates do not touch it. With the
+prior as initialisation that is the posterior answer. With any other initialisation that fits
+the data, a lean about the future is permanent (`DEVIATIONS.md`, P13).
+
+**Base world** (`Toy`, one observation, all queries have the data in their context).
+
+| Lean name | Reading |
+|---|---|
+| `dataTrainer₁_req54`, `dataTrainer₁_β` | From the prior: Req. 5.4 holds and `β = ½` in every run. |
+| `wTilt_dataLoss` | The tilted weights (`β = 3/5`) have data loss zero. |
+| `dataTrainer₁_tilted_β` | **From the tilted weights, `β = 3/5` at every step of every run.** Compare §17, where a trainer that knows the prior lets the lean decay. |
+| `dataTrainer₁_tilted_not_invariant` | Hence (b) fails. |
+
+**Learning world** (`Learn`): a theory `W` (theory 1: a defect causes failure; theory 2: it does
+not), an earlier device (defect `d`, bad luck `ε`, failure `f₀`) and the new device of the base
+world. 64 worlds, uniform prior. Observations: `d`, `f₀`, `p`. The first two move the posterior
+probability of theory 1 from `½` to `⅔`.
+
+| Lean name | Reading |
+|---|---|
+| `obs₅_pastDetermined` | The observations are determined by the past variables other than `W`. |
+| `dataTrainer₅_req54Plus` | Req. 5.4⁺ holds for minibatch SGD on the three observations, from the prior. |
+| `dataTrainer₅_predictor_invariant` | Every predictor in every run is invariant under `𝒞⁺`. |
+| `flip₅_mem`, `dataTrainer₅_β` | **In every run, whichever observations are drawn, the answer to "failure, given a flag and no defect" is exactly `½`** (`0 ≤ κ < 1`). The context of this query does not contain the data. |
+
+## 19. Fixing only the data
+
+File `Tier0/DataGroup.lean`. Def. 5.1 lets a shuffling change nothing about the past, observed or
+not. Here only the data are fixed.
+
+| Lean name | Reading |
+|---|---|
+| `World.dataShufflings obs` | Relabellings of the worlds that preserve the prior and map every observation to itself. |
+| `World.shufflings_le_dataShufflings`, `World.shufflingsPlus_le_dataShufflings` | `𝒞 ≤ 𝒞⁺ ≤ dataShufflings` when the observations are past-determined. |
+| `World.posterior_dataInvariant` | **Prop. 5.3 holds for the larger group.** The posterior is invariant under every data shuffling, with no hypothesis on the past. |
+| `fullBrier_objectiveInvariant_data` | So is the full Brier objective. |
+| `Req54Data`, `Req54Data.req54Plus` | Req. 5.4 for the data shufflings; it implies Req. 5.4⁺ and hence Req. 5.4. |
+| `sgdTrainer_req54Data` | The simulation-based trainer of §8 satisfies it, in every finite world. |
+| `dataTrainer_req54Data`, `dataTrainer_data_predictor_invariant` | So does minibatch SGD on observed data from the prior; every predictor in every run is invariant under every data shuffling. |
+| `dataInvariant_swap` | **What the larger group adds.** A predictor invariant under the data shufflings gives the same answer for any two equally probable worlds consistent with all observations, in any context containing both, whatever their unobserved past. |
+
+**Example** (`Learn`). Given the data, three combinations of (theory, bad luck of the earlier
+device) remain, equally probable: (1, no), (1, yes), (2, yes). Bad luck is past and unobserved.
+
+| Lean name | Reading |
+|---|---|
+| `τ₅`, `τ₅_mem`, `τ₅_not_mem_plus` | The relabelling that exchanges "theory 1, no bad luck" with "theory 2, bad luck" where the earlier device had a defect. It fixes the data; it is not in `𝒞⁺`. |
+| `wLuck`, `wLuck_fixed`, `luckTrainer` | Initial weights that hold, without evidence, that the earlier device probably had no bad luck (weight 2 against 1). They depend on a past variable only, so `𝒞⁺` fixes them. |
+| `luckTrainer_predictor_invariant_plus`, `luckTrainer_jointQueryLawInvariant_plus` | Minibatch SGD on the data from these weights: every predictor is invariant under `𝒞⁺`; Req. 5.4⁺ (b) holds. |
+| `posterior_qWD`, `luckTrainer_theory` | The posterior answers "theory 1, given the data?" with `⅔`. **This trainer answers `¾`, at every step of every run.** |
+| `dataTrainer₅_theory` | From the prior the answer is `⅔` in every run. |
+| `luckTrainer_not_dataInvariant` | **`luckTrainer` violates the data-only requirement.** So Req. 5.4⁺ does not imply it. |
+
+The larger group has a cost: it is no longer about consequences only. It constrains beliefs
+about the unobserved past as well, and so demands that everything the trainer knows about the
+past beyond the data is in the prior (`DEVIATIONS.md`, P14).
+
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
 Rows are `(value, probability)`.
@@ -555,6 +647,15 @@ product model §15 (three parameters), same query, t = 3:
   started at θ₀ 2 = 3/5: 15 values from 81/320 to 133/160, not symmetric
 convergence §17, deterministic Brier trainer from q = 1/2, β = 3/5, step 1/2, (t, q_t, β_t):
   [(0, 1/2, 3/5), (2, 5/8, 8/15), (4, 21/32, 28/55), (8, 341/512, 428/855)]   q_t → 2/3, β_t → 1/2
+SGD on observed data §18, base world, β_3:   from the prior [(1/2, 1)];   from wTilt [(3/5, 1)]
+learning world §18, posterior answers (theory 1?, failure | flag, no defect, failure | flag, defect):
+  (2/3, 1/2, 5/6)
+  "theory 1?" after 1 step  [(1/2, 2/3), (7/13, 1/3)]
+              after 2 steps [(1/2, 4/9), (7/13, 2/9), (11/20, 2/9), (13/23, 1/9)]
+  its mean after 0, 2, 4, 6 steps: 0.500, 0.527, 0.556, 0.582   (→ 2/3)
+  "failure | flag, no defect" after 4 steps  [(1/2, 1)]          exactly ½ in every run
+fixing only the data §19, "theory 1, given all the data?" after 3 steps:
+  from the prior [(2/3, 1)];   from wLuck [(3/4, 1)]
 ```
 
 ## Verification
@@ -563,9 +664,9 @@ convergence §17, deterministic Brier trainer from q = 1/2, β = 3/5, step 1/2, 
   declared axioms, checks that the construction files contain no `noncomputable`, and runs
   `lake build`.
 * `lake build` builds the library, runs the demos, and runs `Tier0/Check.lean`:
-  * `#assert_computable` — 90 named constructions (trainers, steps, initial distributions,
+  * `#assert_computable` — 113 named constructions (trainers, steps, initial distributions,
     predictors, samplers, group lists) are not `noncomputable` and have compiled code;
-  * `#assert_standard_axioms` — all 2016 declarations of the project depend only on `propext`,
+  * `#assert_standard_axioms` — all 2311 declarations of the project depend only on `propext`,
     `Classical.choice`, `Quot.sound`, so nothing depends on `sorryAx`.
 * The statements of Part I were fixed before the proofs; after the proofs each file was
   compared mechanically with the signed-off version, and no statement had changed.

@@ -177,6 +177,51 @@ argument that `R_shell` is small; the counting bound limits the probability outr
 invariance and the number of siblings, and needs neither `C_bad` nor `R_shell`, but is void
 without siblings.
 
+**P13. Training on data alone leaves the answers about the future to the initialisation.**
+`Tier0/DataSGD.lean` formalises minibatch SGD whose batches are drawn from the observed data
+(the trainers of part S draw worlds from the prior). Its loss is zero for *every* weight vector
+supported on the dataset (`dataLoss_eq_zero_iff`), and its updates never change the weight of a
+world consistent with the data (`dataTrainer_weight_const`). So an answer whose context contains
+all the data is the initial predictor's answer for ever (`dataTrainer_answer_const`). This is
+the paper's starting point (many predictors fit the data equally well) in its plainest form, and
+it has two sides. If the initial weights are the prior, the trained predictor answers such
+queries as the prior does, which is the posterior answer because the context already contains
+the data; every predictor in every run is itself consequence-invariant
+(`dataTrainer_prior_predictor_invariant`), and the random choice of batches is harmless because
+it is a choice among past observations, which no shuffling moves. If the initial weights lean
+about the future, the lean is permanent: `dataTrainer₁_tilted_β` gives `β = 3/5` at every step
+of every run, with loss zero throughout. For the paper this locates the burden precisely: for a
+trainer of this kind, Req. 5.4 (b) is a condition on the initialisation (the inductive bias) and
+on nothing else. Whether a realistic model class has an initialisation that is invariant in
+this sense is the open question of S3.
+
+**P14. Def. 5.1 fixes the whole past; fixing only the data gives a stronger requirement that
+the posterior still satisfies.** The proof of Prop. 5.3 uses two facts about `σ`: it preserves
+the prior, and it maps the dataset to itself. It does not use that `σ` fixes the unobserved past
+variables. `Tier0/DataGroup.lean` defines the group of relabellings with just these two
+properties (`World.dataShufflings`), which contains `𝒞` and `𝒞⁺`, and proves Prop. 5.3 for it
+(`World.posterior_dataInvariant`). The simulation-based trainer and minibatch SGD on observed
+data from the prior satisfy the corresponding requirement (`sgdTrainer_req54Data`,
+`dataTrainer_req54Data`). What it adds: an invariant predictor must give equal answers for
+equally probable worlds consistent with the data, also when they differ in the unobserved past
+(`dataInvariant_swap`). In the learning world this separates two trainers that `𝒞⁺` cannot tell
+apart: `luckTrainer`, whose initial weights hold without evidence that the earlier device
+probably had no bad luck, satisfies Req. 5.4⁺ (b) with every predictor invariant, answers
+"theory 1, given the data?" with `¾` for ever where the posterior says `⅔`, and violates the
+data-only requirement (`luckTrainer_not_dataInvariant`). The belief about bad luck is a belief
+about the past, but it decides which theory is believed, and the theory decides what is
+predicted for the new device. Three remarks. (i) In the base world with the language `⟨θ, p, f⟩`
+the larger group adds nothing: the nameable statements within the data are unions of blocks of
+sizes 1, 1 and 4, and a relabelling can only exchange the two blocks of size 1, which is `σ₀`.
+(This argument is on paper, not in Lean.) (ii) The larger group is no longer about consequences
+only. It asks that training be neutral between everything the prior and the data cannot
+distinguish, so any knowledge about the unobserved past that the designer wants the Predictor
+to have must be put into the prior. That is a stronger modelling commitment than the paper
+makes. (iii) "Fixing the data" has two readings: fixing each observation, or fixing only their
+conjunction. `dataShufflings` is the first. Minibatch SGD on the data is proved invariant under the
+first. Nothing is proved for the second; since the steps use the observations one at a time,
+invariance at finite times is not to be expected there.
+
 ## S. What restricts scaling, and what was changed
 
 The constructions of the first version proved Req. 5.4 with devices that work only for toy
@@ -186,7 +231,7 @@ was removed; the earlier constructions remain as the signed-off deliverables.
 | # | Device that does not scale | Replacement | Status |
 |---|---|---|---|
 | S1 | **Listing the group.** The initial law was made invariant by averaging over an explicit list `H` of group elements (2, 512 or 331 776 of them). The designer had to know the group. | `sgdTrainer` uses the world only through prior samples, the dataset and operations that do not depend on the names of worlds. Its invariance under the *whole* group follows from that (`sgdTrainer_prior_jointQueryLawInvariant`); the group is never listed and need not be known. On the two-theory world this gives Req. 5.4⁺ directly (`sgdTrainer₂_req54Plus`). | Resolved for finite worlds. |
-| S2 | **Being handed the posterior.** `brierStep` moves towards the exact `π`. | `sampleStep` and `batchStep` see samples only. | Resolved. The expected minibatch step is the Brier step with step size `κ·(1 − (1 − P₀(D))^m)` for every batch size (`batchStep_expect`); for `m = 1` this is `sampleStep_expect`, and `batchStep_singleton` identifies the two steps. Convergence: the deterministic trainer converges to the posterior at rate `(1−κ)^t`, and the mean weights of minibatch SGD converge at rate `(1−κ')^t` (`Tier0/Convergence.lean`); no concentration result. |
+| S2 | **Being handed the posterior.** `brierStep` moves towards the exact `π`. | `sampleStep` and `batchStep` see samples only: worlds drawn from the prior, with the dataset as a filter. `dataTrainer` (`Tier0/DataSGD.lean`) draws its batches from the observed data instead (P13). | Resolved. The expected minibatch step is the Brier step with step size `κ·(1 − (1 − P₀(D))^m)` for every batch size (`batchStep_expect`); for `m = 1` this is `sampleStep_expect`, and `batchStep_singleton` identifies the two steps. Convergence: the deterministic trainer converges to the posterior at rate `(1−κ)^t`, and the mean weights of minibatch SGD converge at rate `(1−κ')^t` (`Tier0/Convergence.lean`); no concentration result. |
 | S3 | **One parameter per world.** `Weights Ω` has `|Ω|` coordinates, exponential in the number of variables. | The symmetry theorem (`Trainer.ofSampler_jointQueryLawInvariant`) is stated for an arbitrary parameter space. `Tier0/MeanField.lean` gives a class: the product-form model on any noise-bit SCM, with one parameter per noise bit. Unconditional flips of fair bits are realised on its parameters (`mfWeights_flipParam`); conditional flips are not (`condFlip_not_realised`); a shuffling is covered when it acts on the queries like a realised one (`mfTrainer_jointQueryLawInvariant`). | Resolved for one class. The product family generally does not contain the posterior, so this trainer is invariant but misspecified; no accuracy statement is proved for it. Other architectures need their own analysis of which shufflings are realised. |
 | S4 | **A sampler that lists the sample space.** `priorSampler` takes a list of all worlds. | `Tier0/SCM.lean`: for any model with `n` independent noise bits of arbitrary bias, `ancestral` draws the bits in order and is proved to sample the product prior (`ancestral_prob`); a fair bit that no past variable depends on may be flipped as any function of the other bits (`condFlip_mem_shufflings`); minibatch SGD from ancestral samples satisfies Req. 5.4 on every such model (`scmTrainer_req54`). | Resolved for this class. The mechanisms enter as one composed function of the noise per variable; there is no graph of parents, so nothing is yet said about *which* noise bits a variable depends on being readable from the model's structure. Noise bits are independent. |
 | S5 | **Statements as events, `Fintype Ω`, `decide` over worlds.** | — | Not addressed. Languages are still extensional and several base-world facts are checked by `decide` over the 8 or 16 worlds. |

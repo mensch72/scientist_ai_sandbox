@@ -40,7 +40,8 @@ for f in Tier0/FinDist.lean Tier0/Trainer.lean Tier0/BaseTrainer.lean Tier0/Samp
          Tier0/SGD.lean Tier0/Scalable.lean Tier0/Close.lean Tier0/Approx.lean \
          Tier0/Deployment.lean Tier0/Bits.lean Tier0/SCM.lean \
          Tier0/MeanField.lean Tier0/Convergence.lean Tier0/DataSGD.lean \
-         Tier0/DataExamples.lean Tier0/DataGroup.lean ; do
+         Tier0/DataExamples.lean Tier0/DataGroup.lean Tier0/Ratio.lean \
+         Tier0/DataGroupBase.lean ; do
   if grep -qw 'noncomputable' <<<"$(strip "$f")"; then
     echo "FAIL: 'noncomputable' occurs in construction file $f"; fail=1
   fi

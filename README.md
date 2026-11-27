@@ -33,7 +33,8 @@ Everything is proved; there is no `sorry`.
 | `SCM`, `MeanField` | Structural causal models with independent noise bits; product-form models |
 | `Objectives`, `Convergence` | Partial-action invariance of objectives; convergence to the posterior |
 | `DataSGD`, `DataExamples` | Minibatch SGD that draws its batches from the observed data; a world in which the data teach something |
-| `DataGroup` | Relabellings that fix only the data instead of the whole past |
+| `DataGroup`, `DataGroupBase` | Relabellings that fix only the data instead of the whole past; in the base world they add nothing |
+| `Ratio` | The graded requirement in multiplicative form: answers within the factor `ρ²`, at every step |
 | `Demo`, `DemoFullGroup`, `Check` | `#eval` demos; build-time axiom and computability checks |
 
 ## Build and check

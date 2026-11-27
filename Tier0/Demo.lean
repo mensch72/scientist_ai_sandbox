@@ -10,6 +10,7 @@ import Tier0.SCM
 import Tier0.MeanField
 import Tier0.Convergence
 import Tier0.DataGroup
+import Tier0.Ratio
 
 /-!
 # Demos
@@ -195,5 +196,14 @@ open Tier0.Learn in
 open Tier0.Learn in
 #eval ((((dataTrainer₅ (1 / 2) 1).law 3).map fun Q => Q qWD).histogram,
   (((luckTrainer (1 / 2) 1).law 3).map fun Q => Q qWD).histogram)
+
+/-! ### The graded requirement in multiplicative form (`Tier0/Ratio.lean`)
+
+Two theories with prior weights `2/3` and `1/3` (one bit of description length apart).
+Minibatch SGD on the observed data, from the prior: the answers for theory 1 and theory 2 after
+three steps.  Their ratio is `2`, within the proved bound `4`. -/
+
+#eval ((((dataTrainer 𝔔₂ (1 / 2) [D₂] 1 (FinDist.pure lenWorld.priorWeights)).law 3).map
+    fun Q => (Q qW₁, Q qW₂)).histogram)
 
 end Tier0.Demo

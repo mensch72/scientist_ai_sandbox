@@ -147,10 +147,17 @@ description length, and theories understood as classes of programs, whose total 
 of powers of two. The prior shift used here is one way to measure such a mismatch. For theories
 a multiplicative measure fits better: if `σ` changes every point mass by at most a factor `ρ`
 and fixes the data, every posterior probability and every posterior odds changes by at most
-`ρ²` (two lines from the proof of Prop. 5.3; not formalised), and for mirror-image theories
-`ρ = 2^(Δ length)`. A graded requirement in that form would bound the log-odds asymmetry of
-training by a constant times the difference in description length, with the posterior's
-constant 2 as the benchmark. Note also that the exact ties between equal-length theories are
+`ρ²` (`World.posterior_ratio`, `World.posterior_odds_ratio` in `Tier0/Ratio.lean`), and for
+mirror-image theories `ρ = 2^(Δ length)`. A graded requirement in that form bounds the log-odds
+asymmetry of training by a constant times the difference in description length, with the
+posterior's constant 2 as the benchmark. Minibatch SGD on observed data from the prior meets it
+with that constant in every run and at every step (`dataTrainer_prior_answers_ratio`). For the
+simulation-based trainer the asymmetry of the *mean* weights is at every step a fraction
+`1 − (1 − κ')^t` of the posterior's (`sgdTrainer_mean_asymmetry`), so it is bounded uniformly in
+time; for its single runs a time-uniform bound is still open. A coupling argument suggests
+about `2mδ / P(batch contains a consistent world)` in expected `L¹` distance of the weights
+(each step contracts by `1 − κ`, a mismatched sample adds at most `2κ`); this is not formalised.
+A rule that goes with the shorter theory alone has no finite constant (`wShort_no_ratio`). Note also that the exact ties between equal-length theories are
 invisible to Def. 5.1 as long as `𝒲` counts as past (F15); they matter only for `𝒞⁺` and for
 the data shufflings (P14).
 
@@ -231,8 +238,8 @@ data-only requirement (`luckTrainer_not_dataInvariant`). The belief about bad lu
 about the past, but it decides which theory is believed, and the theory decides what is
 predicted for the new device. Three remarks. (i) In the base world with the language `⟨θ, p, f⟩`
 the larger group adds nothing: the nameable statements within the data are unions of blocks of
-sizes 1, 1 and 4, and a relabelling can only exchange the two blocks of size 1, which is `σ₀`.
-(This argument is on paper, not in Lean.) (ii) The larger group is no longer about consequences
+sizes 1, 1 and 4, and a relabelling can only exchange the two blocks of size 1, which is `σ₀`
+(`data_effective_𝔔₁`, `jointQueryLawInvariant_data_of_C₁` in `Tier0/DataGroupBase.lean`). (ii) The larger group is no longer about consequences
 only. It asks that training be neutral between everything the prior and the data cannot
 distinguish, so any knowledge about the unobserved past that the designer wants the Predictor
 to have must be put into the prior. That is a stronger modelling commitment than the paper

@@ -17,7 +17,7 @@ The document has two parts.
 * **Part I (§§1–7)** is the original set of deliverables. Its statements were fixed and
   reviewed before any proof was written, and were checked mechanically to be unchanged
   afterwards.
-* **Part II (§§8–19)** was added later, in response to follow-up requests. It was not part of
+* **Part II (§§8–20)** was added later, in response to follow-up requests. It was not part of
   that review.
 
 | § | Topic | File |
@@ -40,7 +40,8 @@ The document has two parts.
 | 16 | Invariance of objectives under the partial action | `Objectives` |
 | 17 | Convergence | `Convergence` |
 | 18 | Minibatch SGD on observed data | `DataSGD`, `DataExamples` |
-| 19 | Fixing only the data | `DataGroup` |
+| 19 | Fixing only the data | `DataGroup`, `DataGroupBase` |
+| 20 | The graded requirement in multiplicative form | `Ratio` |
 
 **Which trainer satisfies what.** "Req. 5.4" is with the model variables past, as in the paper;
 "Req. 5.4⁺" with them future. (b) is always the joint partial-action form.
@@ -612,9 +613,55 @@ device) remain, equally probable: (1, no), (1, yes), (2, yes). Bad luck is past 
 | `dataTrainer₅_theory` | From the prior the answer is `⅔` in every run. |
 | `luckTrainer_not_dataInvariant` | **`luckTrainer` violates the data-only requirement.** So Req. 5.4⁺ does not imply it. |
 
+**Base world** (`Tier0/DataGroupBase.lean`). Every permutation of the six worlds consistent with
+the data is a data shuffling, yet on the questions of `𝔔₁` nothing is gained.
+
+| Lean name | Reading |
+|---|---|
+| `blockSet`, `eq_blockSet`, `card_blockSet` | Every statement of `L₁` inside the data is a union of three blocks, of sizes 4 ("defect"), 1 and 1. |
+| `smul_admissible`, `smul_consistent` | A relabelling that maps the dataset to itself preserves sizes, so it maps each such statement to itself or to its `σ₀`-image, and it does so consistently. |
+| `data_effective_𝔔₁` | **Every permutation that maps the dataset to itself acts on the queries of `𝔔₁` as `1` or as `σ₀`.** |
+| `Trainer.JointQueryLawInvariant.of_agree` | Generic: if every `σ ∈ G` agrees, on the queries it maps to queries, with some `τ ∈ H`, then (b) for `H` gives (b) for `G`. |
+| `jointQueryLawInvariant_data_of_C₁` | **On `𝔔₁`, Req. 5.4 (b) for `𝒞` implies (b) for all data shufflings.** |
+
 The larger group has a cost: it is no longer about consequences only. It constrains beliefs
 about the unobserved past as well, and so demands that everything the trainer knows about the
 past beyond the data is in the prior (`DEVIATIONS.md`, P14).
+
+## 20. The graded requirement in multiplicative form
+
+File `Tier0/Ratio.lean`. §10 grades the requirement by the total-variation distance between the
+prior and its image and bounds the distance between the *laws* of the answers; that bound grows
+with the length of training. Here the mismatch is measured by the largest *ratio* by which a
+relabelling changes the prior probability of a world, and the bounds are on the *answers
+themselves*, at every step.
+
+| Lean name | Reading |
+|---|---|
+| `Weights.RatioBounded σ ρ w`, `World.PriorRatio σ ρ` | `σ` changes every weight (every prior probability) by at most the factor `ρ`, in both directions. |
+| `Weights.RatioBounded.mass_smul` | Then the mass of every event changes by at most the factor `ρ`. |
+| `Weights.RatioBounded.toPredictor_le` | **Answers change by at most the factor `ρ²`**: the answers to `q` and `σq` are within `ρ²` of each other, whenever both are queries. |
+| `Weights.RatioBounded.toPredictor_odds_le` | The ratio of the answers for two targets in one context changes by at most `ρ²`. With the second target the complement of the first, this bounds the odds. |
+| `World.posterior_ratio`, `World.posterior_odds_ratio` | **Prop. 5.3, graded.** If `σ` maps the dataset to itself and changes the prior by at most the factor `ρ`, the posterior answers to `q` and `σq` are within `ρ²`; likewise the odds. |
+| `World.priorRatio_one`, `World.posterior_ratio_one` | A prior-preserving `σ` has ratio 1, and for `ρ = 1` the graded statement is Prop. 5.3: equal answers. |
+| `obsBatchStep_ratio`, `dataTrainer_ratio` | A step on observations that `σ` fixes keeps the ratio bound of the weights; so does every reachable weight vector. |
+| `dataTrainer_answers_ratio`, `dataTrainer_prior_answers_ratio` | **Minibatch SGD on observed data, from the prior, meets the posterior's bound in every run and at every step**: its answers to `q` and `σq` are within `ρ²` (`0 ≤ κ ≤ 1`). |
+| `sgdTrainer_mean_asymmetry` | Simulation-based trainer of §8, any `σ` that maps the dataset to itself: the difference between the mean weights of `σω` and `ω` after `t` steps is exactly `1 − (1 − κ')^t` times the difference of their posterior weights. |
+| `sgdTrainer_mean_asymmetry_le` | **Hence the asymmetry of its mean weights never exceeds the posterior's, however long training runs.** |
+
+**Description length** (`Two`). `lenWorld`: the two-theory world with prior weights `⅔`, `⅓`,
+i.e. theory 2 one bit longer under a prior proportional to `2^(−length)`.
+
+| Lean name | Reading |
+|---|---|
+| `swap_priorRatio` | The swap of the theories has ratio `2`. |
+| `dataTrainerLen_theory_ratio` | Minibatch SGD on the data from this prior: at every step of every run the answers for the two theories are within the factor `4`. |
+| `wShort`, `wShort_no_ratio` | Weights that go with the shorter theory alone satisfy no such bound for any constant. |
+
+The exponent 2 is the benchmark: it is what the posterior itself satisfies. A larger constant
+means that training amplifies an asymmetry of the prior. For single runs of the simulation-based
+trainer only the statement about means is proved; a bound on single runs that is uniform in
+time is not (`DEVIATIONS.md`, P10).
 
 ## Demo output (`Tier0/Demo.lean`, run by `lake build`)
 
@@ -656,6 +703,8 @@ learning world §18, posterior answers (theory 1?, failure | flag, no defect, fa
   "failure | flag, no defect" after 4 steps  [(1/2, 1)]          exactly ½ in every run
 fixing only the data §19, "theory 1, given all the data?" after 3 steps:
   from the prior [(2/3, 1)];   from wLuck [(3/4, 1)]
+graded requirement §20, theory weights 2/3, 1/3, SGD on observed data, (Q_3(T₁|p), Q_3(T₂|p)):
+  [((2/3, 1/3), 1)]                                                  ratio 2, within the bound 4
 ```
 
 ## Verification
@@ -664,9 +713,9 @@ fixing only the data §19, "theory 1, given all the data?" after 3 steps:
   declared axioms, checks that the construction files contain no `noncomputable`, and runs
   `lake build`.
 * `lake build` builds the library, runs the demos, and runs `Tier0/Check.lean`:
-  * `#assert_computable` — 113 named constructions (trainers, steps, initial distributions,
+  * `#assert_computable` — 117 named constructions (trainers, steps, initial distributions,
     predictors, samplers, group lists) are not `noncomputable` and have compiled code;
-  * `#assert_standard_axioms` — all 2311 declarations of the project depend only on `propext`,
+  * `#assert_standard_axioms` — all 2376 declarations of the project depend only on `propext`,
     `Classical.choice`, `Quot.sound`, so nothing depends on `sorryAx`.
 * The statements of Part I were fixed before the proofs; after the proofs each file was
   compared mechanically with the signed-off version, and no statement had changed.

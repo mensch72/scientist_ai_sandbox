@@ -9,6 +9,7 @@ import Tier0.MeanField
 import Tier0.Objectives
 import Tier0.Convergence
 import Tier0.DataGroup
+import Tier0.DataGroupBase
 
 /-!
 # Build-time checks
@@ -92,5 +93,7 @@ open Tier0 Tier0.Toy Tier0.Two Tier0.Dep Tier0.Bits Tier0.Learn in
   obsStep obsGrad obsBatchStep dataTrainer missFrac obsLoss dataLoss dataEvent
   World.priorWeights World.restrictedPrior obs₁ dataTrainer₁
   learn obs₅ dataTrainer₅ flip₅ qW₅ qβ₅ qθ₅ qWD τ₅ wLuck luckTrainer
+  -- graded requirement in multiplicative form; blocks of the base world
+  lenWorld wShort blockSet r₁
 
 #assert_standard_axioms
